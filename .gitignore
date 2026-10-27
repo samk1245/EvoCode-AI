@@ -1,1 +1,48 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Node & Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Testing & Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.hypothesis/
+
+# Database
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# Build artifacts
+build/
+*.egg-info/
+*.o
+*.obj
+*.exe
+bin/
+
+# Environment & IDE
+.env
+.env.*.local
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Freebuff / Antigravity metadata
 .freebuff/
+.gemini/
