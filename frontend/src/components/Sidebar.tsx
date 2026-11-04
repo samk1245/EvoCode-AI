@@ -7,7 +7,9 @@ import {
   Library, 
   BookOpen, 
   ShieldCheck, 
-  Github
+  Github,
+  Sparkles,
+  GitCompare
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -18,8 +20,10 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, setCurrentTab }) => {
   const navItems = [
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
+    { id: 'workflow3d', label: '3D Workflow Studio', icon: Sparkles },
     { id: 'lab', label: 'Algorithm Lab', icon: FlaskConical },
     { id: 'runs', label: 'Optimization Runs', icon: Dna },
+    { id: 'compare', label: 'Candidate Diff Matrix', icon: GitCompare },
     { id: 'benchmarks', label: 'Benchmark Explorer', icon: LineChart },
     { id: 'library', label: 'Algorithm Library', icon: Library },
     { id: 'docs', label: 'Documentation', icon: BookOpen },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, ShieldCheck, Cpu, Dna, CheckCircle2 } from 'lucide-react';
+import { BookOpen, ShieldCheck, Cpu, CheckCircle2 } from 'lucide-react';
 
 export const Documentation: React.FC = () => {
   return (
@@ -26,8 +26,8 @@ export const Documentation: React.FC = () => {
             a comprehensive verification suite before it is allowed into the benchmarking pipeline:
           </p>
           <ul className="list-disc list-inside space-y-1 text-slate-400 pl-2">
-            <li><strong>Monotonicity Invariant:</strong> Checks that sorted outputs satisfy $a_i \le a_{i+1}$.</li>
-            <li><strong>Conservation of Elements:</strong> Computes the exact frequency multiset $\text{Counter}(A) == \text{Counter}(A_{\text{sorted}})$ to prove no elements were dropped or created.</li>
+            <li><strong>Monotonicity Invariant:</strong> Checks that sorted outputs satisfy non-decreasing order: a[i] &le; a[i+1].</li>
+            <li><strong>Conservation of Elements:</strong> Computes the exact frequency multiset: Counter(A) == Counter(A_sorted) to prove no elements were dropped, added, or modified.</li>
             <li><strong>Differential Ground-Truth:</strong> Validates candidates across identical pseudo-random seeds against trusted reference implementations.</li>
             <li><strong>Penalty Function:</strong> Invalid candidates receive an immediate $-1000$ fitness penalty, guaranteeing incorrect code can never outrank correct code.</li>
           </ul>

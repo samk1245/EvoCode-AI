@@ -4,11 +4,7 @@ import {
   CheckCircle2, 
   XCircle, 
   Dna, 
-  FileText, 
-  Zap, 
-  Layers, 
-  Sparkles,
-  Download,
+  Download, 
   Code
 } from 'lucide-react';
 

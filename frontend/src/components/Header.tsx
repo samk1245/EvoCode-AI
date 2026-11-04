@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cpu, Activity, Sparkles, Terminal } from 'lucide-react';
+import { Activity, Terminal, Sparkles } from 'lucide-react';
 
 interface HeaderProps {
   backendOnline: boolean;
@@ -15,7 +15,7 @@ export const Header: React.FC<HeaderProps> = ({ backendOnline, activeRunCount })
           <span>v1.0.0-production</span>
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
           <span>Genetic & Rule-Based AST Engine Ready</span>
         </div>
       </div>

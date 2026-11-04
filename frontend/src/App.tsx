@@ -7,6 +7,8 @@ import { OptimizationRuns } from './pages/OptimizationRuns';
 import { BenchmarkExplorer } from './pages/BenchmarkExplorer';
 import { AlgorithmLibrary } from './pages/AlgorithmLibrary';
 import { Documentation } from './pages/Documentation';
+import { Workflow3DView } from './pages/Workflow3DView';
+import { CandidateCompare } from './pages/CandidateCompare';
 import { AlgorithmCatalogItem, OptimizationRun } from './types';
 import { fetchAlgorithms, fetchHealth, fetchRuns } from './services/api';
 
@@ -83,6 +85,10 @@ export const App: React.FC = () => {
             />
           )}
 
+          {currentTab === 'workflow3d' && <Workflow3DView />}
+
+          {currentTab === 'compare' && <CandidateCompare runs={runs} />}
+
           {currentTab === 'lab' && (
             <AlgorithmLab
               catalog={catalog}
@@ -103,7 +109,7 @@ export const App: React.FC = () => {
           {currentTab === 'library' && (
             <AlgorithmLibrary
               catalog={catalog}
-              onSelectForLab={(family) => {
+              onSelectForLab={(_family) => {
                 setCurrentTab('lab');
               }}
             />

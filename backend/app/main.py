@@ -4,13 +4,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import settings
-from backend.app.db.session import Base, engine
+from backend.app.db.session import Base, SessionLocal, engine
+from backend.app.db.seed import seed_demo_runs
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Create tables automatically on startup if using SQLite
     Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_demo_runs(db)
+    finally:
+        db.close()
     yield
 
 

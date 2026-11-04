@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlgorithmCatalogItem } from '../types';
-import { Library, Code, CheckCircle, ArrowRight } from 'lucide-react';
+import { Library, CheckCircle, ArrowRight } from 'lucide-react';
 
 interface AlgorithmLibraryProps {
   catalog: AlgorithmCatalogItem[];

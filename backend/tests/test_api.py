@@ -2,8 +2,14 @@
 from backend.app.api.v1.endpoints.health import health_check
 from backend.app.api.v1.endpoints.algorithms import list_algorithms, get_algorithm
 from backend.app.api.v1.endpoints.benchmarks import run_scaling_benchmark
+from backend.app.api.v1.endpoints.pipeline import (
+    get_pipeline_topology,
+    compare_candidate_with_baseline,
+    CandidateCompareRequest,
+)
 from backend.app.api.v1.endpoints.runs import list_runs, launch_run, get_run
 from backend.app.db.session import SessionLocal, init_db
+from backend.app.db.seed import seed_demo_runs
 from backend.app.schemas.run import BenchmarkRequest, RunCreateRequest
 
 # Ensure tables are initialized for testing
@@ -74,3 +80,35 @@ def sort(arr):
         assert any(r.id == created.id for r in runs)
     finally:
         db.close()
+
+
+def test_pipeline_topology_endpoint():
+    res = get_pipeline_topology()
+    assert res["mode"] == "3d_spatial_graph"
+    assert res["stages_count"] == 7
+    stages = res["stages"]
+    assert any(s["category"] == "security" for s in stages)
+    assert any(s["category"] == "benchmark" for s in stages)
+
+
+def test_demo_seed_and_compare():
+    db = SessionLocal()
+    try:
+        seed_demo_runs(db)
+        runs = list_runs(limit=10, offset=0, db=db)
+        assert len(runs) >= 2
+        
+        # Test candidate compare
+        sorting_run = next((r for r in runs if "demo-run-sorting" in r.id), None)
+        assert sorting_run is not None
+        assert len(sorting_run.candidates) > 0
+        
+        cand = sorting_run.candidates[0]
+        req = CandidateCompareRequest(run_id=sorting_run.id, candidate_id=cand.id)
+        comp = compare_candidate_with_baseline(req, db=db)
+        assert comp["run_id"] == sorting_run.id
+        assert "delta" in comp
+        assert comp["delta"]["speedup"] > 1.0
+    finally:
+        db.close()
+

@@ -17,6 +17,8 @@
 
 - **Zero-Trust Candidate Verification**: Incorrect code is never ranked higher merely because it executes faster. Invariants (monotonicity, multiset conservation, triangular inequality) are validated before benchmarking.
 - **AST Security Sandbox**: Static AST inspection blocks unauthorized imports, system commands, dynamic `eval`/`exec`, and dunder attribute tampering.
+- **Interactive 3D Holographic Workflow Studio**: WebGL & Three.js 3D spatial pipeline visualizer with orbital camera controls, animated particle streams, live candidate orbits, and stage telemetry inspector.
+- **Candidate Diff Matrix**: Side-by-side differential code inspector comparing baseline algorithms vs evolved candidates with throughput multipliers, latency drops, and memory profiles.
 - **Empirical Complexity Fitting**: Regresses empirical runtime curves against asymptotic Big-O bounds ($O(1)$, $O(\log N)$, $O(N)$, $O(N \log N)$, $O(N^2)$) with $R^2$ scores.
 - **Modern Developer Studio UI**: Responsive dark-mode React interface with real-time optimization monitoring, code telemetry, and exportable markdown audit reports.
 

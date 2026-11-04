@@ -4,8 +4,6 @@ import { createRun } from '../services/api';
 import { 
   Play, 
   Settings2, 
-  CheckCircle2, 
-  XCircle, 
   Dna, 
   Code2, 
   Clock, 

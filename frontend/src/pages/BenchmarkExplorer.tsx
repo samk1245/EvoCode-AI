@@ -5,11 +5,7 @@ import {
   LineChart, 
   Play, 
   Sparkles, 
-  TrendingUp, 
-  Layers, 
-  Cpu, 
-  Activity,
-  CheckCircle2
+  Activity
 } from 'lucide-react';
 
 export const BenchmarkExplorer: React.FC = () => {
@@ -70,7 +66,18 @@ export const BenchmarkExplorer: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Code Input */}
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
-          <div className="text-xs font-semibold text-white">Target Algorithm Implementation</div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-white">Target Algorithm Implementation</span>
+            <select
+              value={family}
+              onChange={(e) => setFamily(e.target.value)}
+              className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-[11px] font-mono text-cyan-300 focus:outline-none"
+            >
+              <option value="sorting">Sorting</option>
+              <option value="graphs">Graphs (SSSP)</option>
+              <option value="scheduling">Scheduling</option>
+            </select>
+          </div>
           <textarea
             value={sourceCode}
             onChange={(e) => setSourceCode(e.target.value)}

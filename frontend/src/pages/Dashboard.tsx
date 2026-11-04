@@ -1,14 +1,15 @@
 import React from 'react';
 import { OptimizationRun } from '../types';
+import { ThreeWorkflow3D } from '../components/ThreeWorkflow3D';
 import { 
-  Zap, 
   CheckCircle2, 
   Layers, 
   TrendingUp, 
   ArrowRight,
   ShieldAlert,
   Clock,
-  Sparkles
+  Sparkles,
+  GitCompare
 } from 'lucide-react';
 
 interface DashboardProps {
@@ -44,7 +45,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ runs, onNavigate, onSelect
             Discover verified, higher-performance algorithmic implementations through
             evolutionary AST mutation, property-based testing, and high-precision empirical benchmarking.
           </p>
-          <div className="pt-2 flex items-center gap-3">
+          <div className="pt-2 flex flex-wrap items-center gap-3">
             <button
               onClick={() => onNavigate('lab')}
               className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition-colors flex items-center gap-2 shadow-lg shadow-cyan-500/20"
@@ -53,13 +54,50 @@ export const Dashboard: React.FC<DashboardProps> = ({ runs, onNavigate, onSelect
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
+              onClick={() => onNavigate('workflow3d')}
+              className="px-4 py-2 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 text-xs border border-cyan-800 transition-colors flex items-center gap-2 font-mono"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Explore 3D Holographic Pipeline</span>
+            </button>
+            <button
+              onClick={() => onNavigate('compare')}
+              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition-colors flex items-center gap-1.5"
+            >
+              <GitCompare className="w-3.5 h-3.5" />
+              <span>Candidate Diff Matrix</span>
+            </button>
+            <button
               onClick={() => onNavigate('library')}
               className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition-colors"
             >
-              Explore Algorithm Catalog
+              Algorithm Catalog
             </button>
           </div>
         </div>
+      </div>
+
+      {/* 3D Holographic Pipeline Section */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-cyan-400" />
+              <span>Interactive 3D Autonomous Optimization Pipeline</span>
+            </h2>
+            <p className="text-xs text-slate-400">
+              WebGL-rendered 3D spatial flow. Click any node to inspect telemetry or drag to rotate camera.
+            </p>
+          </div>
+          <button
+            onClick={() => onNavigate('workflow3d')}
+            className="text-xs text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1 font-mono"
+          >
+            <span>Expanded 3D Studio</span>
+            <ArrowRight className="w-3 h-3" />
+          </button>
+        </div>
+        <ThreeWorkflow3D heightClass="h-[440px]" />
       </div>
 
       {/* Metrics Row */}
