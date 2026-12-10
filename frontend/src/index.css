@@ -3,8 +3,74 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --bg-canvas: #f4f7fb;
+    --bg-panel: rgba(255, 255, 255, 0.86);
+    --bg-panel-solid: #ffffff;
+    --bg-subtle: #eef2f8;
+    --border-panel: rgba(148, 163, 184, 0.35);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+  }
+
+  html.dark {
+    --bg-canvas: #050814;
+    --bg-panel: rgba(13, 19, 36, 0.72);
+    --bg-panel-solid: #0a0f1f;
+    --bg-subtle: #111930;
+    --border-panel: rgba(148, 163, 184, 0.14);
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+  }
+
   body {
-    @apply bg-slate-950 text-slate-100;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Subtle ambient depth mesh (non-intrusive, GPU-composited) */
+.evocode-ambient-bg {
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.10), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(124, 58, 237, 0.11), transparent 38%),
+    radial-gradient(circle at 52% 88%, rgba(59, 130, 246, 0.08), transparent 42%);
+}
+
+html:not(.dark) .evocode-ambient-bg {
+  background-image:
+    radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.08), transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(99, 102, 241, 0.08), transparent 40%),
+    radial-gradient(circle at 52% 88%, rgba(59, 130, 246, 0.06), transparent 42%);
+}
+
+.glass-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-panel);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.perspective-stage {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+/* Reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -14,12 +80,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #020617;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 3px;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgba(6, 182, 212, 0.45);
 }

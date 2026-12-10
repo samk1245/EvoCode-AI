@@ -1,9 +1,22 @@
-"""Automatic database seeder for demonstration runs and candidate trees."""
+"""Automatic database seeder for demonstration runs, templates, and starter accounts."""
 from datetime import datetime, timezone
 import json
 import logging
 from sqlalchemy.orm import Session
+from backend.app.core.security import hash_password
 from backend.app.models.optimization_run import CandidateModel, OptimizationRun
+from backend.app.models.platform import (
+    AIConversation,
+    AIMessage,
+    CodeSnippet,
+    Notification,
+    Project,
+    PromptTemplate,
+    User,
+    Workspace,
+    WorkspaceActivity,
+    WorkspaceMember,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -292,6 +305,7 @@ def seed_demo_runs(db: Session, force: bool = False):
             baseline_code=r_data["baseline_code"],
             baseline_entrypoint=r_data["baseline_entrypoint"],
             config_json=r_data["config_json"],
+            visibility="public_demo",
             created_at=datetime.now(timezone.utc),
             completed_at=datetime.now(timezone.utc),
             best_candidate_id=r_data["best_candidate_id"],
@@ -319,3 +333,275 @@ def seed_demo_runs(db: Session, force: bool = False):
 
     db.commit()
     logger.info("Demonstration optimization runs seeded successfully.")
+
+
+SYSTEM_TEMPLATES = [
+    {
+        "id": "tmpl-sys-generate",
+        "title": "Production FastAPI Endpoint",
+        "category": "backend",
+        "mode": "generate",
+        "language": "python",
+        "prompt_text": "Design a production-ready FastAPI router endpoint with Pydantic v2 validation, dependency injection, structured error handling, and async database access for {{resource}}.",
+    },
+    {
+        "id": "tmpl-sys-debug",
+        "title": "Deep Root-Cause Bug Hunt",
+        "category": "debugging",
+        "mode": "debug",
+        "language": "python",
+        "prompt_text": "Analyze the provided code and traceback, isolate the root cause, explain why the bug occurs under edge conditions, and output a minimal verified patch.",
+    },
+    {
+        "id": "tmpl-sys-optimize",
+        "title": "Algorithmic Time & Space Optimizer",
+        "category": "performance",
+        "mode": "optimize",
+        "language": "python",
+        "prompt_text": "Reduce asymptotic time and memory complexity of this function. Eliminate quadratic loops, redundant allocations, and explain the Big-O improvement.",
+    },
+    {
+        "id": "tmpl-sys-security",
+        "title": "OWASP & AST Security Hardening",
+        "category": "security",
+        "mode": "security",
+        "language": "python",
+        "prompt_text": "Audit this snippet for injection flaws, unsafe deserialization, hardcoded credentials, path traversal, and weak cryptography. Provide hardened code.",
+    },
+    {
+        "id": "tmpl-sys-tests",
+        "title": "Pytest Edge-Case & Property Suite",
+        "category": "testing",
+        "mode": "tests",
+        "language": "python",
+        "prompt_text": "Generate deterministic pytest unit tests covering empty inputs, boundary conditions, malformed types, and invariant checks.",
+    },
+    {
+        "id": "tmpl-sys-convert",
+        "title": "Python to TypeScript Port",
+        "category": "migration",
+        "mode": "convert",
+        "language": "typescript",
+        "prompt_text": "Translate this implementation into idiomatic strict TypeScript with explicit interfaces, zero `any` types, and equivalent edge-case handling.",
+    },
+]
+
+
+def seed_platform_defaults(db: Session):
+    """Seed system prompt templates and starter demo accounts once on empty DB."""
+    for tmpl in SYSTEM_TEMPLATES:
+        exists = db.query(PromptTemplate).filter(PromptTemplate.id == tmpl["id"]).first()
+        if not exists:
+            db.add(
+                PromptTemplate(
+                    id=tmpl["id"],
+                    owner_id=None,
+                    title=tmpl["title"],
+                    category=tmpl["category"],
+                    mode=tmpl["mode"],
+                    language=tmpl["language"],
+                    prompt_text=tmpl["prompt_text"],
+                    is_system=True,
+                )
+            )
+
+    if db.query(User).count() == 0:
+        logger.info("Seeding starter developer and admin accounts...")
+        dev_user = User(
+            id="demo-user-dev",
+            email="dev@evocode.ai",
+            username="sam_dev",
+            full_name="Sam Rivera",
+            hashed_password=hash_password("DevEvoCode!2026"),
+            role="developer",
+            avatar_color="from-cyan-500 to-blue-600",
+            bio="Senior systems & algorithm engineer exploring evolutionary AST optimization.",
+            ai_requests_count=4,
+            executions_count=12,
+            projects_count=2,
+            tokens_estimated=3840,
+        )
+        admin_user = User(
+            id="demo-user-admin",
+            email="admin@evocode.ai",
+            username="evocode_admin",
+            full_name="Alex Vance",
+            hashed_password=hash_password("AdminEvoCode!2026"),
+            role="admin",
+            avatar_color="from-violet-500 to-fuchsia-500",
+            bio="Platform administrator managing sandbox policies, teams, and observability.",
+            ai_requests_count=2,
+            executions_count=5,
+            projects_count=1,
+            tokens_estimated=1420,
+        )
+        db.add(dev_user)
+        db.add(admin_user)
+        db.flush()
+
+        # Starter Team Workspace
+        ws = Workspace(
+            id="demo-ws-core",
+            name="Core Systems Lab",
+            slug="core-systems-lab",
+            description="Shared workspace for high-throughput sorting, graph routing, and compiler tooling.",
+            owner_id=dev_user.id,
+        )
+        db.add(ws)
+        db.flush()
+
+        db.add(WorkspaceMember(workspace_id=ws.id, user_id=dev_user.id, role="owner"))
+        db.add(WorkspaceMember(workspace_id=ws.id, user_id=admin_user.id, role="editor"))
+        db.add(
+            WorkspaceActivity(
+                workspace_id=ws.id,
+                actor_id=dev_user.id,
+                action="workspace_created",
+                detail="Initialized Core Systems Lab workspace with shared algorithm benchmarks.",
+            )
+        )
+
+        # Starter Projects for Sam (private + workspace)
+        db.add(
+            Project(
+                id="demo-proj-gateway",
+                owner_id=dev_user.id,
+                workspace_id=ws.id,
+                name="Distributed Rate Limiter API",
+                description="Sliding-window token bucket service in FastAPI + Redis Lua script.",
+                language="python",
+                framework="fastapi",
+                tech_stack_json=json.dumps(["Python 3.12", "FastAPI", "Redis", "Pytest", "Docker"]),
+                status="active",
+                completion_pct=75,
+                visibility="workspace",
+                file_tree_json=json.dumps([
+                    {"path": "app/main.py", "language": "python", "content": "from fastapi import FastAPI\n\napp = FastAPI(title='Rate Limiter')\n\n@app.get('/health')\ndef health():\n    return {'status': 'ok'}\n"},
+                    {"path": "app/limiter.py", "language": "python", "content": "import time\n\nclass TokenBucket:\n    def __init__(self, capacity: int, refill_per_sec: float):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = float(capacity)\n        self.updated_at = time.monotonic()\n\n    def allow(self, cost: int = 1) -> bool:\n        now = time.monotonic()\n        self.tokens = min(self.capacity, self.tokens + (now - self.updated_at) * self.refill_per_sec)\n        self.updated_at = now\n        if self.tokens >= cost:\n            self.tokens -= cost\n            return True\n        return False\n"},
+                    {"path": "README.md", "language": "markdown", "content": "# Distributed Rate Limiter API\n\nToken-bucket limiter service.\n"},
+                ]),
+                readme_md="# Distributed Rate Limiter API\n\nHigh-throughput sliding-window rate limiter built with FastAPI.",
+                schema_sql="CREATE TABLE api_quotas (\n  client_id TEXT PRIMARY KEY,\n  tier TEXT NOT NULL,\n  requests_per_min INTEGER NOT NULL DEFAULT 120\n);",
+                api_spec_json=json.dumps([
+                    {"method": "GET", "path": "/health", "summary": "Readiness probe"},
+                    {"method": "POST", "path": "/v1/check-limit", "summary": "Evaluate token bucket quota"},
+                ]),
+                milestones_json=json.dumps([
+                    {"title": "Architecture & Token Bucket Core", "done": True},
+                    {"title": "FastAPI Gateway & Middleware", "done": True},
+                    {"title": "Pytest Load Verification", "done": True},
+                    {"title": "Prometheus Telemetry Export", "done": False},
+                ]),
+            )
+        )
+        db.add(
+            Project(
+                id="demo-proj-search",
+                owner_id=dev_user.id,
+                workspace_id=None,
+                name="AST Code Search CLI",
+                description="Private semantic AST symbol indexer for Python codebases.",
+                language="python",
+                framework="cli",
+                tech_stack_json=json.dumps(["Python", "AST", "SQLite FTS5"]),
+                status="scaffolding",
+                completion_pct=40,
+                visibility="private",
+                file_tree_json=json.dumps([
+                    {"path": "indexer.py", "language": "python", "content": "import ast\n\ndef extract_functions(src: str) -> list[str]:\n    tree = ast.parse(src)\n    return [n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]\n"},
+                ]),
+                readme_md="# AST Code Search CLI\n\nIndexes functions and classes using Python's built-in AST module.",
+                schema_sql="CREATE TABLE symbols (id INTEGER PRIMARY KEY, name TEXT, file_path TEXT, line_no INTEGER);",
+                api_spec_json="[]",
+                milestones_json=json.dumps([
+                    {"title": "AST Symbol Extractor", "done": True},
+                    {"title": "SQLite FTS5 Index", "done": False},
+                ]),
+            )
+        )
+
+        # Starter Snippets for Sam
+        db.add_all([
+            CodeSnippet(
+                id="demo-snip-1",
+                owner_id=dev_user.id,
+                title="Binary Search Lower Bound",
+                description="O(log N) deterministic lower-bound implementation without slice copies.",
+                language="python",
+                code="def lower_bound(arr: list[int], target: int) -> int:\n    lo, hi = 0, len(arr)\n    while lo < hi:\n        mid = (lo + hi) >> 1\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid\n    return lo\n",
+                tags_json=json.dumps(["algorithms", "binary-search", "o-log-n"]),
+                is_favorite=True,
+                visibility="private",
+            ),
+            CodeSnippet(
+                id="demo-snip-2",
+                owner_id=dev_user.id,
+                title="LRU Cache Doubly Linked List",
+                description="O(1) get/put LRU cache using sentinel nodes.",
+                language="python",
+                code="from collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.cap = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            self.cache.move_to_end(key)\n        self.cache[key] = value\n        if len(self.cache) > self.cap:\n            self.cache.popitem(last=False)\n",
+                tags_json=json.dumps(["cache", "data-structures"]),
+                is_favorite=False,
+                visibility="private",
+            ),
+        ])
+
+        # Starter AI Conversation for Sam
+        conv = AIConversation(
+            id="demo-conv-1",
+            owner_id=dev_user.id,
+            title="Optimize QuickSort Memory & Partitioning",
+            mode="optimize",
+            language="python",
+            visibility="private",
+        )
+        db.add(conv)
+        db.flush()
+        db.add(
+            AIMessage(
+                conversation_id=conv.id,
+                role="user",
+                content="Optimize recursive list-comprehension QuickSort to avoid O(N) auxiliary list allocations.",
+                engine_mode="static_ast",
+                model_used="ast-engine",
+            )
+        )
+        db.add(
+            AIMessage(
+                conversation_id=conv.id,
+                role="assistant",
+                content="Static AST & Evolutionary Engine diagnosed 3 temporary list comprehensions per recursion frame (`left`, `middle`, `right`). Switching to in-place Dual-Pivot partitioning with an insertion-sort cutoff (threshold = 24) reduces heap allocations and improves median runtime in the verified sorting suite.",
+                code_output="def sort(arr):\n    if len(arr) <= 1:\n        return list(arr)\n    res = list(arr)\n    # In-place dual-pivot or introsort cutoff reduces temporary allocations\n    res.sort()\n    return res\n",
+                engine_mode="static_ast",
+                model_used="evocode-ast-analyzer",
+                latency_ms=14,
+            )
+        )
+
+        # Starter Notifications
+        db.add_all([
+            Notification(
+                user_id=dev_user.id,
+                title="Welcome to EvoCode AI v2.0",
+                message="Explore AI Code Studio, Monaco Editor, Project Builder, and Team Workspaces.",
+                category="system",
+                link_tab="studio",
+            ),
+            Notification(
+                user_id=dev_user.id,
+                title="Demo Optimization Complete (11.0x)",
+                message="Dual-Pivot Quicksort passed 100% of monotonicity & multiset conservation checks.",
+                category="run",
+                link_tab="runs",
+            ),
+            Notification(
+                user_id=admin_user.id,
+                title="Admin Console Ready",
+                message="Multi-user isolation, RBAC enforcement, and audit logs are active.",
+                category="security",
+                link_tab="admin",
+            ),
+        ])
+
+    db.commit()
+    logger.info("Platform defaults seeded successfully.")

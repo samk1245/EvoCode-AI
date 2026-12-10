@@ -5,8 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
+from backend.app.core.security import ensure_resource_access, get_optional_user
 from backend.app.db.session import get_db
 from backend.app.models.optimization_run import CandidateModel, OptimizationRun
+from backend.app.models.platform import User
 
 router = APIRouter()
 
@@ -102,12 +104,17 @@ def get_pipeline_topology():
 
 @router.post("/pipeline/compare")
 def compare_candidate_with_baseline(
-    req: CandidateCompareRequest, db: Session = Depends(get_db)
+    req: CandidateCompareRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Compares an evolved candidate with its run baseline."""
+    user = current_user if isinstance(current_user, User) else None
     run = db.query(OptimizationRun).filter(OptimizationRun.id == req.run_id).first()
     if not run:
         raise HTTPException(status_code=404, detail="Optimization run not found")
+    if not ensure_resource_access(db, run.owner_id, run.workspace_id, run.visibility, user):
+        raise HTTPException(status_code=403, detail="Access denied to this optimization run.")
 
     candidate = (
         db.query(CandidateModel).filter(CandidateModel.id == req.candidate_id).first()

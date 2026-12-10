@@ -4,6 +4,7 @@ import {
   RotateCcw, 
   Sparkles
 } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface StageNode {
   id: string;
@@ -119,10 +120,27 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
   heightClass = 'h-[540px]' 
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
+  const { reducedMotion } = useTheme();
   const [selectedNode, setSelectedNode] = useState<StageNode | null>(PIPELINE_NODES[3]);
-  const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  const [autoRotate, setAutoRotate] = useState<boolean>(!reducedMotion);
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1);
   const [activePreset, setActivePreset] = useState<'pipeline' | 'swarm' | 'top'>('pipeline');
+
+  const autoRotateRef = useRef<boolean>(autoRotate);
+  const speedRef = useRef<number>(speedMultiplier);
+  const reducedMotionRef = useRef<boolean>(reducedMotion);
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate && !reducedMotion;
+  }, [autoRotate, reducedMotion]);
+
+  useEffect(() => {
+    speedRef.current = speedMultiplier;
+  }, [speedMultiplier]);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+  }, [reducedMotion]);
 
   // References for animation
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -352,9 +370,32 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
       camera.position.z = Math.max(15, Math.min(60, camera.position.z));
     };
 
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        isMouseDown = true;
+        prevMouseX = e.touches[0].clientX;
+        prevMouseY = e.touches[0].clientY;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (isMouseDown && e.touches.length === 1) {
+        const deltaX = e.touches[0].clientX - prevMouseX;
+        const deltaY = e.touches[0].clientY - prevMouseY;
+        targetRotY += deltaX * 0.005;
+        targetRotX += deltaY * 0.005;
+        targetRotX = Math.max(-0.6, Math.min(0.8, targetRotX));
+        prevMouseX = e.touches[0].clientX;
+        prevMouseY = e.touches[0].clientY;
+      }
+    };
+
     container.addEventListener('mousedown', onPointerDown);
+    container.addEventListener('touchstart', onTouchStart, { passive: true });
+    container.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('mousemove', onPointerMove);
     window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchend', onPointerUp);
     container.addEventListener('click', onClick);
     container.addEventListener('wheel', onWheel, { passive: false });
 
@@ -371,15 +412,20 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
 
     // 11. Animation Loop
     let animationFrameId: number;
-    let clock = new THREE.Clock();
+    let simTime = 0;
+    let lastTs = performance.now();
 
-    const animate = () => {
+    const animate = (now: number) => {
       animationFrameId = requestAnimationFrame(animate);
-      const elapsed = clock.getElapsedTime() * speedMultiplier;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const spd = reducedMotionRef.current ? 0 : speedRef.current;
+      simTime += dt * spd;
+      const elapsed = simTime;
 
       // Camera Orbit Smoothing
-      if (autoRotate && !isMouseDown) {
-        targetRotY += 0.003 * speedMultiplier;
+      if (autoRotateRef.current && !isMouseDown) {
+        targetRotY += 0.003 * spd;
       }
       scene.rotation.y += (targetRotY - scene.rotation.y) * 0.08;
       scene.rotation.x += (targetRotX - scene.rotation.x) * 0.08;
@@ -408,7 +454,7 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
 
       // Animate Candidate Spheres
       candidates.forEach((cand, idx) => {
-        cand.angle += cand.speed * 0.02 * speedMultiplier;
+        cand.angle += cand.speed * 0.02 * spd;
         const targetNode = PIPELINE_NODES[idx % PIPELINE_NODES.length];
         const center = targetNode.position;
         cand.mesh.position.x = center[0] + Math.cos(cand.angle) * cand.orbitRadius;
@@ -419,19 +465,22 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
       renderer.render(scene, camera);
     };
 
-    animate();
+    animationFrameId = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
       container.removeEventListener('mousedown', onPointerDown);
+      container.removeEventListener('touchstart', onTouchStart);
+      container.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('mousemove', onPointerMove);
       window.removeEventListener('mouseup', onPointerUp);
+      window.removeEventListener('touchend', onPointerUp);
       container.removeEventListener('click', onClick);
       container.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', handleResize);
       renderer.dispose();
     };
-  }, [autoRotate, speedMultiplier]);
+  }, []);
 
   // Preset camera transition
   const handlePreset = (preset: 'pipeline' | 'swarm' | 'top') => {

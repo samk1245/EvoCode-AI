@@ -14,6 +14,8 @@ class RunCreateRequest(BaseModel):
     benchmark_size: int = Field(1000, ge=10, le=50000)
     timed_runs: int = Field(5, ge=2, le=20)
     random_seed: int = Field(42)
+    workspace_id: Optional[str] = None
+    visibility: str = Field("private", pattern=r"^(private|workspace|public_demo)$")
 
 
 class CandidateResponse(BaseModel):
@@ -43,6 +45,9 @@ class OptimizationRunResponse(BaseModel):
     status: str
     baseline_code: str
     baseline_entrypoint: str
+    owner_id: Optional[str] = None
+    workspace_id: Optional[str] = None
+    visibility: str = "public_demo"
     created_at: datetime
     completed_at: Optional[datetime] = None
     best_candidate_id: Optional[str] = None

@@ -16,7 +16,11 @@ from backend.app.schemas.run import RunCreateRequest
 logger = logging.getLogger(__name__)
 
 
-def create_and_start_run(db: Session, request: RunCreateRequest) -> OptimizationRun:
+def create_and_start_run(
+    db: Session,
+    request: RunCreateRequest,
+    owner_id: Optional[str] = None,
+) -> OptimizationRun:
     """Create a new run record and launch execution in a background task."""
     run_id = str(uuid.uuid4())
     config_dict = {
@@ -27,6 +31,14 @@ def create_and_start_run(db: Session, request: RunCreateRequest) -> Optimization
         "random_seed": request.random_seed,
     }
 
+    visibility = request.visibility
+    if not owner_id:
+        visibility = "public_demo"
+    elif request.workspace_id:
+        visibility = "workspace"
+    elif visibility == "public_demo":
+        visibility = "private"
+
     run = OptimizationRun(
         id=run_id,
         title=request.title or f"{request.algorithm_family.title()} Optimization",
@@ -35,6 +47,9 @@ def create_and_start_run(db: Session, request: RunCreateRequest) -> Optimization
         baseline_code=request.baseline_code,
         baseline_entrypoint=request.baseline_entrypoint,
         config_json=json.dumps(config_dict),
+        owner_id=owner_id,
+        workspace_id=request.workspace_id,
+        visibility=visibility,
     )
     db.add(run)
     db.commit()

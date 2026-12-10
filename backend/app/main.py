@@ -1,20 +1,25 @@
 """Main FastAPI application entrypoint."""
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+import logging
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import settings
-from backend.app.db.session import Base, SessionLocal, engine
-from backend.app.db.seed import seed_demo_runs
+from backend.app.db.seed import seed_demo_runs, seed_platform_defaults
+from backend.app.db.session import SessionLocal, engine, init_db
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Create tables automatically on startup if using SQLite
-    Base.metadata.create_all(bind=engine)
+    init_db(engine)
     db = SessionLocal()
     try:
         seed_demo_runs(db)
+        seed_platform_defaults(db)
     finally:
         db.close()
     yield
@@ -23,13 +28,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Autonomous Algorithm Discovery, Verification & Optimization Platform",
+    description="Intelligent AI Coding Workspace, Project Builder, and Autonomous Algorithm Optimization Platform",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc",
 )
 
-# CORS setup
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
@@ -38,7 +42,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include API v1 router
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected internal server error occurred."},
+    )
+
+
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
 

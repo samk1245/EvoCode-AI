@@ -16,7 +16,12 @@ class OptimizationRun(Base):
     baseline_code = Column(Text, nullable=False)
     baseline_entrypoint = Column(String(100), default="sort")
     config_json = Column(Text, default="{}")
-    
+
+    # Multi-user & workspace isolation fields
+    owner_id = Column(String(36), nullable=True, index=True)
+    workspace_id = Column(String(36), nullable=True, index=True)
+    visibility = Column(String(20), default="public_demo", index=True)  # public_demo | private | workspace
+
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     completed_at = Column(DateTime, nullable=True)
 

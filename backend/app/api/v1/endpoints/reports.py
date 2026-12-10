@@ -1,18 +1,29 @@
 """Endpoints for generating exportable experiment reports and verification audits."""
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
+from backend.app.core.security import ensure_resource_access, get_optional_user
 from backend.app.db.session import get_db
 from backend.app.models.optimization_run import OptimizationRun
+from backend.app.models.platform import User
 
 router = APIRouter()
 
 
 @router.get("/reports/{run_id}/export")
-def export_run_report(run_id: str, format: str = "markdown", db: Session = Depends(get_db)):
+def export_run_report(
+    run_id: str,
+    format: str = "markdown",
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     """Export comprehensive optimization audit report in Markdown or JSON."""
+    user = current_user if isinstance(current_user, User) else None
     run = db.query(OptimizationRun).filter(OptimizationRun.id == run_id).first()
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
+    if not ensure_resource_access(db, run.owner_id, run.workspace_id, run.visibility, user):
+        raise HTTPException(status_code=403, detail="Access denied to this optimization report.")
 
     if format.lower() == "json":
         import json

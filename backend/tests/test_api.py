@@ -1,4 +1,9 @@
-"""API endpoint unit and integration tests (direct function invocation)."""
+"""API endpoint unit and integration tests (isolated temporary test database)."""
+import tempfile
+from pathlib import Path
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
 from backend.app.api.v1.endpoints.health import health_check
 from backend.app.api.v1.endpoints.algorithms import list_algorithms, get_algorithm
 from backend.app.api.v1.endpoints.benchmarks import run_scaling_benchmark
@@ -8,12 +13,17 @@ from backend.app.api.v1.endpoints.pipeline import (
     CandidateCompareRequest,
 )
 from backend.app.api.v1.endpoints.runs import list_runs, launch_run, get_run
-from backend.app.db.session import SessionLocal, init_db
 from backend.app.db.seed import seed_demo_runs
+from backend.app.db.session import init_db
 from backend.app.schemas.run import BenchmarkRequest, RunCreateRequest
 
-# Ensure tables are initialized for testing
-init_db()
+_TEST_DB_PATH = Path(tempfile.gettempdir()) / "evocode_test_api_isolated.db"
+if _TEST_DB_PATH.exists():
+    _TEST_DB_PATH.unlink()
+
+_test_engine = create_engine(f"sqlite:///{_TEST_DB_PATH}", connect_args={"check_same_thread": False})
+TestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=_test_engine)
+init_db(_test_engine)
 
 
 def test_health_endpoint():
@@ -53,7 +63,7 @@ def sort(arr):
 
 
 def test_create_and_query_run():
-    db = SessionLocal()
+    db = TestSessionLocal()
     try:
         req = RunCreateRequest(
             title="Direct Test Sorting Run",
@@ -92,17 +102,16 @@ def test_pipeline_topology_endpoint():
 
 
 def test_demo_seed_and_compare():
-    db = SessionLocal()
+    db = TestSessionLocal()
     try:
         seed_demo_runs(db)
         runs = list_runs(limit=10, offset=0, db=db)
         assert len(runs) >= 2
-        
-        # Test candidate compare
+
         sorting_run = next((r for r in runs if "demo-run-sorting" in r.id), None)
         assert sorting_run is not None
         assert len(sorting_run.candidates) > 0
-        
+
         cand = sorting_run.candidates[0]
         req = CandidateCompareRequest(run_id=sorting_run.id, candidate_id=cand.id)
         comp = compare_candidate_with_baseline(req, db=db)
@@ -111,4 +120,3 @@ def test_demo_seed_and_compare():
         assert comp["delta"]["speedup"] > 1.0
     finally:
         db.close()
-

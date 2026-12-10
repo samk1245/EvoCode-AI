@@ -5,17 +5,30 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+        heading: ['"Space Grotesk"', '"Inter"', 'sans-serif'],
+        display: ['"Sora"', '"Space Grotesk"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       colors: {
-        brand: {
-          50: '#ecfeff',
-          100: '#cffafe',
-          500: '#06b6d4',
-          600: '#0891b2',
-          700: '#0e7490',
+        obsidian: {
+          950: '#050814',
+          900: '#0a0f1f',
+          850: '#10172b',
+          800: '#16203a',
         },
+        brand: {
+          cyan: '#06b6d4',
+          blue: '#3b82f6',
+          violet: '#7c3aed',
+          indigo: '#6366f1',
+          emerald: '#10b981',
+        },
+      },
+      boxShadow: {
+        'glass': '0 12px 40px -12px rgba(2, 6, 23, 0.55), inset 0 1px 0 0 rgba(255,255,255,0.06)',
+        'glass-light': '0 10px 30px -10px rgba(15, 23, 42, 0.1), inset 0 1px 0 0 rgba(255,255,255,0.8)',
+        'card-3d': '0 24px 54px -18px rgba(6, 182, 212, 0.22), 0 8px 24px -8px rgba(124, 58, 237, 0.16)',
       },
     },
   },

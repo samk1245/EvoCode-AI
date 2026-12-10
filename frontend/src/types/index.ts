@@ -36,6 +36,9 @@ export interface OptimizationRun {
   status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
   baseline_code: string;
   baseline_entrypoint: string;
+  owner_id?: string | null;
+  workspace_id?: string | null;
+  visibility?: string;
   created_at: string;
   completed_at?: string;
   best_candidate_id?: string;
@@ -62,4 +65,267 @@ export interface BenchmarkScalingResult {
     r_squared: number;
     models: Record<string, { c: number; r_squared: number }>;
   };
+}
+
+export interface UserPreferences {
+  theme: 'dark' | 'light';
+  editorTheme: 'evocode-midnight' | 'vs-dark' | 'vs';
+  fontSize: number;
+  explanationMode: 'beginner' | 'expert';
+  defaultLanguage: string;
+  reducedMotion: boolean;
+  showMinimap: boolean;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  username: string;
+  full_name: string;
+  role: 'admin' | 'developer' | 'viewer';
+  is_active: boolean;
+  avatar_color: string;
+  bio: string;
+  preferences: UserPreferences;
+  ai_requests_count: number;
+  executions_count: number;
+  projects_count: number;
+  tokens_estimated: number;
+  created_at: string;
+  last_login_at?: string | null;
+}
+
+export interface DashboardSummary {
+  stats: {
+    projects_total: number;
+    conversations_total: number;
+    snippets_total: number;
+    ai_requests_count: number;
+    executions_count: number;
+    tokens_estimated: number;
+    workspaces_count: number;
+    ai_provider: string;
+    ai_model: string;
+    ai_connected: boolean;
+  };
+  recent_projects: Array<{
+    id: string;
+    name: string;
+    description: string;
+    language: string;
+    framework: string;
+    status: string;
+    completion_pct: number;
+    visibility: string;
+    updated_at: string;
+  }>;
+  recent_conversations: Array<{
+    id: string;
+    title: string;
+    mode: string;
+    language: string;
+    updated_at: string;
+    message_count: number;
+  }>;
+  recent_snippets: Array<{
+    id: string;
+    title: string;
+    language: string;
+    is_favorite: boolean;
+    updated_at: string;
+  }>;
+  activity_series: Array<{ date: string; actions: number }>;
+  recommendations: Array<{
+    id: string;
+    title: string;
+    description: string;
+    action_tab: string;
+    cta: string;
+  }>;
+  accessible_runs_count: number;
+}
+
+export interface NotificationItem {
+  id: string;
+  title: string;
+  message: string;
+  category: 'run' | 'security' | 'workspace' | 'system';
+  is_read: boolean;
+  link_tab: string;
+  created_at: string;
+}
+
+export interface AIStatus {
+  provider: string;
+  model: string;
+  base_url: string;
+  live_llm_ready: boolean;
+  capabilities: Record<string, boolean>;
+  notice: string;
+}
+
+export interface ASTAnalysisResult {
+  syntax_valid: boolean;
+  syntax_error?: { line: number; offset: number; message: string } | null;
+  quality_score: number | null;
+  cyclomatic_complexity?: number;
+  max_nesting_depth?: number;
+  estimated_time_complexity?: string;
+  issues: Array<{ line: number; severity: string; rule: string; message: string }>;
+  security_findings: Array<{ line: number; severity: string; cwe: string; title: string; remediation: string }>;
+}
+
+export interface AIStudioResult {
+  conversation_id: string;
+  message_id: string;
+  engine_mode: string;
+  provider_configured: boolean;
+  model_used: string;
+  content: string;
+  code_output: string;
+  compare_variant: string;
+  analysis?: ASTAnalysisResult | null;
+  latency_ms: number;
+}
+
+export interface AIConversationSummary {
+  id: string;
+  title: string;
+  mode: string;
+  language: string;
+  visibility: string;
+  message_count: number;
+  updated_at: string;
+}
+
+export interface PromptTemplate {
+  id: string;
+  title: string;
+  category: string;
+  mode: string;
+  language: string;
+  prompt_text: string;
+  is_system: boolean;
+}
+
+export interface SandboxResult {
+  ok: boolean;
+  supported: boolean;
+  sandbox_mode: string;
+  stdout: string;
+  stderr: string;
+  duration_ms: number;
+  error?: {
+    type: string;
+    message: string;
+    line?: number | null;
+    offset?: number | null;
+    traceback?: string;
+  } | null;
+}
+
+export interface ProjectFile {
+  path: string;
+  language: string;
+  content: string;
+}
+
+export interface Project {
+  id: string;
+  owner_id: string;
+  workspace_id?: string | null;
+  name: string;
+  description: string;
+  language: string;
+  framework: string;
+  tech_stack: string[];
+  status: 'planning' | 'scaffolding' | 'active' | 'completed';
+  completion_pct: number;
+  visibility: 'private' | 'workspace';
+  file_tree: ProjectFile[];
+  readme_md: string;
+  schema_sql: string;
+  api_spec: Array<{ method: string; path: string; summary: string }>;
+  milestones: Array<{ title: string; done: boolean }>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CodeSnippet {
+  id: string;
+  owner_id: string;
+  workspace_id?: string | null;
+  title: string;
+  description: string;
+  language: string;
+  code: string;
+  tags: string[];
+  is_favorite: boolean;
+  visibility: 'private' | 'workspace';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  my_role: 'owner' | 'editor' | 'viewer';
+  member_count: number;
+  created_at: string;
+}
+
+export interface WorkspaceDetail {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  my_role: 'owner' | 'editor' | 'viewer';
+  members: Array<{
+    user_id: string;
+    username: string;
+    full_name: string;
+    email: string;
+    role: string;
+    avatar_color: string;
+    joined_at: string;
+  }>;
+  invites: Array<{
+    id: string;
+    email: string;
+    role: string;
+    status: string;
+    created_at: string;
+  }>;
+  shared_projects: Array<{
+    id: string;
+    name: string;
+    language: string;
+    framework: string;
+    status: string;
+    completion_pct: number;
+    owner_id: string;
+  }>;
+  shared_conversations: Array<{
+    id: string;
+    title: string;
+    mode: string;
+    language: string;
+    updated_at: string;
+  }>;
+  shared_runs: Array<{
+    id: string;
+    title: string;
+    algorithm_family: string;
+    status: string;
+    best_speedup: number;
+  }>;
+  activities: Array<{
+    id: string;
+    actor: string;
+    action: string;
+    detail: string;
+    created_at: string;
+  }>;
 }
