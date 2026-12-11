@@ -18,6 +18,7 @@ from backend.app.models.optimization_run import OptimizationRun
 from backend.app.models.platform import (
     AIConversation,
     AuditLog,
+    CodeRevision,
     CodeSnippet,
     Notification,
     Project,
@@ -321,11 +322,34 @@ def get_personal_dashboard(
     provider, api_key, model, _ = settings.resolve_ai_credentials()
     ai_connected = provider == "ollama" or (provider != "deterministic" and bool(api_key))
 
+    # Rich productivity telemetry computed from real persisted records
+    lang_counts: dict[str, int] = {}
+    for p in proj_q.all():
+        lang_counts[p.language] = lang_counts.get(p.language, 0) + 1
+    for s in snip_q.all():
+        lang_counts[s.language] = lang_counts.get(s.language, 0) + 1
+    mode_counts: dict[str, int] = {}
+    for c in conv_q.all():
+        lang_counts[c.language] = lang_counts.get(c.language, 0) + 1
+        mode_counts[c.mode] = mode_counts.get(c.mode, 0) + 1
+
+    revisions = (
+        db.query(CodeRevision)
+        .filter(CodeRevision.owner_id == current_user.id)
+        .order_by(CodeRevision.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    scored_revs = [r.quality_score for r in revisions if r.quality_score is not None]
+    avg_quality_score = round(sum(scored_revs) / len(scored_revs)) if scored_revs else None
+
     return {
         "stats": {
             "projects_total": projects_total,
             "conversations_total": conversations_total,
             "snippets_total": snippets_total,
+            "revisions_total": len(revisions),
+            "avg_quality_score": avg_quality_score,
             "ai_requests_count": current_user.ai_requests_count,
             "executions_count": current_user.executions_count,
             "tokens_estimated": current_user.tokens_estimated,
@@ -370,8 +394,76 @@ def get_personal_dashboard(
             for s in snippets
         ],
         "activity_series": activity_series,
+        "language_breakdown": [
+            {"language": k, "count": v}
+            for k, v in sorted(lang_counts.items(), key=lambda kv: kv[1], reverse=True)
+        ],
+        "mode_breakdown": [
+            {"mode": k, "count": v}
+            for k, v in sorted(mode_counts.items(), key=lambda kv: kv[1], reverse=True)
+        ],
         "recommendations": recommendations[:3],
         "accessible_runs_count": len(accessible_runs),
+    }
+
+
+@router.get("/analytics/productivity")
+def get_productivity_analytics(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return 14-day developer productivity breakdown, quality score trend, and sandbox telemetry."""
+    today = datetime.now(timezone.utc).date()
+    start_dt = datetime.now(timezone.utc) - timedelta(days=13)
+    logs = (
+        db.query(AuditLog)
+        .filter(AuditLog.user_id == current_user.id, AuditLog.created_at >= start_dt)
+        .all()
+    )
+    daily = {
+        (today - timedelta(days=i)).isoformat(): {"ai_calls": 0, "sandbox_runs": 0, "other": 0}
+        for i in range(13, -1, -1)
+    }
+    for lg in logs:
+        if not lg.created_at:
+            continue
+        key = lg.created_at.date().isoformat()
+        if key not in daily:
+            continue
+        if lg.action.startswith("ai_studio"):
+            daily[key]["ai_calls"] += 1
+        elif lg.action == "sandbox_execute":
+            daily[key]["sandbox_runs"] += 1
+        else:
+            daily[key]["other"] += 1
+
+    revisions = (
+        db.query(CodeRevision)
+        .filter(CodeRevision.owner_id == current_user.id)
+        .order_by(CodeRevision.created_at.asc())
+        .limit(15)
+        .all()
+    )
+    quality_trend = [
+        {
+            "title": r.title,
+            "score": r.quality_score,
+            "language": r.language,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in revisions
+        if r.quality_score is not None
+    ]
+
+    return {
+        "timeline_14d": [{"date": d, **vals, "total": sum(vals.values())} for d, vals in daily.items()],
+        "quality_trend": quality_trend,
+        "totals": {
+            "ai_requests": current_user.ai_requests_count,
+            "sandbox_executions": current_user.executions_count,
+            "tokens_estimated": current_user.tokens_estimated,
+            "saved_revisions": len(revisions),
+        },
     }
 
 

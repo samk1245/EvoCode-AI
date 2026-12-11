@@ -30,6 +30,7 @@ from backend.app.schemas.platform import (
     SnippetCreateRequest,
     SnippetUpdateRequest,
 )
+from backend.app.services.project_analyzer import analyze_project_files, generate_project_documentation
 from backend.app.services.project_builder import generate_project_scaffold
 
 router = APIRouter()
@@ -268,6 +269,55 @@ def export_project_zip(
         media_type="application/zip",
         headers={"Content-Disposition": f"attachment; filename={filename}.zip"},
     )
+
+
+@router.post("/projects/{project_id}/analyze")
+def analyze_project_endpoint(
+    project_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Run multi-file static quality, security, and dependency architecture analysis on a project."""
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if not ensure_resource_access(db, proj.owner_id, proj.workspace_id, proj.visibility, current_user):
+        raise HTTPException(status_code=403, detail="Access denied.")
+
+    file_tree = json.loads(proj.file_tree_json or "[]")
+    result = analyze_project_files(proj.name, file_tree, schema_sql=proj.schema_sql or "")
+    log_audit(db, current_user.id, "project_analyzed", "project", proj.id, details={"files": result["summary"]["files_count"]})
+    db.commit()
+    return result
+
+
+@router.post("/projects/{project_id}/docs")
+def generate_project_docs_endpoint(
+    project_id: str,
+    apply_to_readme: bool = False,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate comprehensive project architecture & API documentation from live project analysis."""
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if not ensure_resource_access(
+        db, proj.owner_id, proj.workspace_id, proj.visibility, current_user, require_write=apply_to_readme
+    ):
+        raise HTTPException(status_code=403, detail="Access denied.")
+
+    file_tree = json.loads(proj.file_tree_json or "[]")
+    tech_stack = json.loads(proj.tech_stack_json or "[]")
+    api_spec = json.loads(proj.api_spec_json or "[]")
+    analysis = analyze_project_files(proj.name, file_tree, schema_sql=proj.schema_sql or "")
+    docs_md = generate_project_documentation(proj.name, proj.description or "", tech_stack, analysis, api_spec)
+
+    if apply_to_readme:
+        proj.readme_md = docs_md
+        db.commit()
+
+    return {"markdown": docs_md, "applied_to_readme": apply_to_readme, "summary": analysis["summary"]}
 
 
 # --- Code Snippet Library ---

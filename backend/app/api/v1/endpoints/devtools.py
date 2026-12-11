@@ -65,7 +65,32 @@ async def analyze_github_repository(
             languages = lang_res.json() if lang_res.status_code == 200 else {}
 
             tree_res = await client.get(f"https://api.github.com/repos/{slug}/contents", headers=headers)
-            root_files = [item["name"] for item in tree_res.json() if isinstance(item, dict)] if tree_res.status_code == 200 else []
+            raw_tree = tree_res.json() if tree_res.status_code == 200 else []
+            root_files = [item["name"] for item in raw_tree if isinstance(item, dict)] if isinstance(raw_tree, list) else []
+            root_dirs = [item["name"] for item in raw_tree if isinstance(item, dict) and item.get("type") == "dir"] if isinstance(raw_tree, list) else []
+
+            commits_res = await client.get(f"https://api.github.com/repos/{slug}/commits?per_page=8", headers=headers)
+            raw_commits = commits_res.json() if commits_res.status_code == 200 else []
+            recent_commits = [
+                {
+                    "sha": str(c.get("sha", ""))[:7],
+                    "message": str((c.get("commit") or {}).get("message", "")).splitlines()[0][:100],
+                    "author": (c.get("commit") or {}).get("author", {}).get("name", "unknown"),
+                    "date": (c.get("commit") or {}).get("author", {}).get("date", ""),
+                }
+                for c in (raw_commits if isinstance(raw_commits, list) else [])[:8]
+            ]
+
+            contrib_res = await client.get(f"https://api.github.com/repos/{slug}/contributors?per_page=5", headers=headers)
+            raw_contribs = contrib_res.json() if contrib_res.status_code == 200 else []
+            contributors = [
+                {
+                    "login": c.get("login"),
+                    "contributions": c.get("contributions", 0),
+                    "avatar_url": c.get("avatar_url"),
+                }
+                for c in (raw_contribs if isinstance(raw_contribs, list) else [])[:5]
+            ]
     except HTTPException:
         raise
     except Exception as exc:
@@ -86,8 +111,9 @@ async def analyze_github_repository(
         "has_ci": ".github" in root_files,
         "has_docker": any("docker" in f.lower() for f in root_files),
         "has_tests": any("test" in f.lower() for f in root_files),
+        "has_docs": any(d.lower() in {"docs", "documentation"} for d in root_dirs),
     }
-    health_score = sum(20 for v in checks.values() if v)
+    health_score = round((sum(1 for v in checks.values() if v) / len(checks)) * 100)
     suggestions = []
     if not checks["has_readme"]:
         suggestions.append("Add a comprehensive README.md with setup instructions.")
@@ -97,6 +123,8 @@ async def analyze_github_repository(
         suggestions.append("Expose a top-level tests/ suite for automated regression verification.")
     if not checks["has_license"]:
         suggestions.append("Add an explicit open-source LICENSE file.")
+    if not checks["has_docs"]:
+        suggestions.append("Document system architecture & API contracts inside a docs/ directory.")
 
     generated_readme = (
         f"# {repo.get('name', slug)}\n\n"
@@ -114,10 +142,17 @@ async def analyze_github_repository(
         "default_branch": repo.get("default_branch"),
         "stars": repo.get("stargazers_count", 0),
         "forks": repo.get("forks_count", 0),
+        "watchers": repo.get("subscribers_count", 0),
         "open_issues": repo.get("open_issues_count", 0),
+        "size_kb": repo.get("size", 0),
+        "topics": repo.get("topics", [])[:10],
+        "pushed_at": repo.get("pushed_at"),
         "license": (repo.get("license") or {}).get("spdx_id", "None"),
         "languages": lang_breakdown,
         "root_files": root_files,
+        "root_dirs": root_dirs,
+        "recent_commits": recent_commits,
+        "contributors": contributors,
         "checks": checks,
         "health_score": health_score,
         "suggestions": suggestions,

@@ -84,29 +84,32 @@ def _score_breakdown(
     security = 100
     documentation = 85 if has_doc_comments else 65
 
+    warning_count = 0
     for iss in issues:
         sev = iss.get("severity", "info")
         rule = iss.get("rule", "")
         if "perf" in rule or "loop" in rule or "quadratic" in rule or "select-star" in rule:
-            performance -= 16 if sev == "warning" else 8
+            performance -= 18 if sev == "warning" else 8
         elif "docstring" in rule or "comment" in rule:
-            documentation -= 10
+            documentation -= 12
         elif sev == "error":
-            correctness -= 25
+            correctness -= 28
+            maintainability -= 15
         elif sev == "warning":
-            correctness -= 8
-            maintainability -= 7
+            warning_count += 1
+            correctness -= 12
+            maintainability -= 10
         else:
-            maintainability -= 3
+            maintainability -= 4
 
     for sec in security_findings:
         sev = sec.get("severity", "medium")
         if sev == "critical":
-            security -= 32
+            security -= 34
         elif sev == "high":
-            security -= 20
+            security -= 22
         else:
-            security -= 10
+            security -= 12
 
     if complexity > 10:
         maintainability -= min(25, (complexity - 10) * 2)
@@ -131,6 +134,10 @@ def _score_breakdown(
         + subs["security"] * 0.20
         + subs["documentation"] * 0.10
     )
+    if warning_count >= 4:
+        overall = min(overall, 72)
+    if any(s.get("severity") == "critical" for s in security_findings):
+        overall = min(overall, 65)
     if overall >= 92:
         grade = "A+"
     elif overall >= 85:
