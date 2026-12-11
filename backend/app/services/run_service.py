@@ -126,6 +126,10 @@ async def run_optimization_background(run_id: str, request: RunCreateRequest):
                     best_speedup = cand.speedup_vs_baseline
                     best_cand_id = cand_model.id
 
+        db.refresh(run)
+        if run.status == "CANCELLED":
+            return
+
         run.status = "COMPLETED"
         run.completed_at = datetime.now(timezone.utc)
         run.best_candidate_id = best_cand_id

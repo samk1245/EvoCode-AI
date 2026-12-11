@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import settings
+from backend.app.core.rate_limit import RateLimitAndSecurityMiddleware
 from backend.app.db.seed import seed_demo_runs, seed_platform_defaults
 from backend.app.db.session import SessionLocal, engine, init_db
 
@@ -41,6 +42,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RateLimitAndSecurityMiddleware)
 
 
 @app.exception_handler(Exception)

@@ -19,8 +19,6 @@ dependencies = [
     "argon2-cffi>=23.1.0",
     "email-validator>=2.1.0",
     "httpx>=0.27.0",
-    "psutil>=5.9.8",
-    "numpy>=1.26.0",
 ]
 
 [project.optional-dependencies]
@@ -34,8 +32,9 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".."]
 
 [tool.ruff]
 line-length = 100

@@ -1,5 +1,5 @@
 """Algorithm catalog endpoints providing pre-configured baselines and specs."""
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from typing import List, Dict, Any
 
 router = APIRouter()
@@ -116,4 +116,4 @@ def get_algorithm(family: str):
     for item in ALGORITHM_CATALOG:
         if item["family"].lower() == family.lower() or item["id"] == family:
             return item
-    return {"error": "Algorithm not found"}
+    raise HTTPException(status_code=404, detail=f"Algorithm family '{family}' not found.")

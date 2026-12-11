@@ -226,44 +226,32 @@ def get_personal_dashboard(
         .all()
     ]
 
-    projects = (
-        db.query(Project)
-        .filter(
-            or_(
-                Project.owner_id == current_user.id,
-                Project.workspace_id.in_(member_ws_ids) if member_ws_ids else False,
-            )
+    proj_q = db.query(Project).filter(
+        or_(
+            Project.owner_id == current_user.id,
+            Project.workspace_id.in_(member_ws_ids) if member_ws_ids else False,
         )
-        .order_by(Project.updated_at.desc())
-        .limit(6)
-        .all()
     )
+    projects_total = proj_q.count()
+    projects = proj_q.order_by(Project.updated_at.desc()).limit(6).all()
 
-    conversations = (
-        db.query(AIConversation)
-        .filter(
-            or_(
-                AIConversation.owner_id == current_user.id,
-                AIConversation.workspace_id.in_(member_ws_ids) if member_ws_ids else False,
-            )
+    conv_q = db.query(AIConversation).filter(
+        or_(
+            AIConversation.owner_id == current_user.id,
+            AIConversation.workspace_id.in_(member_ws_ids) if member_ws_ids else False,
         )
-        .order_by(AIConversation.updated_at.desc())
-        .limit(6)
-        .all()
     )
+    conversations_total = conv_q.count()
+    conversations = conv_q.order_by(AIConversation.updated_at.desc()).limit(6).all()
 
-    snippets = (
-        db.query(CodeSnippet)
-        .filter(
-            or_(
-                CodeSnippet.owner_id == current_user.id,
-                CodeSnippet.workspace_id.in_(member_ws_ids) if member_ws_ids else False,
-            )
+    snip_q = db.query(CodeSnippet).filter(
+        or_(
+            CodeSnippet.owner_id == current_user.id,
+            CodeSnippet.workspace_id.in_(member_ws_ids) if member_ws_ids else False,
         )
-        .order_by(CodeSnippet.updated_at.desc())
-        .limit(6)
-        .all()
     )
+    snippets_total = snip_q.count()
+    snippets = snip_q.order_by(CodeSnippet.updated_at.desc()).limit(6).all()
 
     accessible_runs = (
         db.query(OptimizationRun)
@@ -335,9 +323,9 @@ def get_personal_dashboard(
 
     return {
         "stats": {
-            "projects_total": len(projects),
-            "conversations_total": len(conversations),
-            "snippets_total": len(snippets),
+            "projects_total": projects_total,
+            "conversations_total": conversations_total,
+            "snippets_total": snippets_total,
             "ai_requests_count": current_user.ai_requests_count,
             "executions_count": current_user.executions_count,
             "tokens_estimated": current_user.tokens_estimated,

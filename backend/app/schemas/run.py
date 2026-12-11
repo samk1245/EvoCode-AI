@@ -57,10 +57,10 @@ class OptimizationRunResponse(BaseModel):
 
 
 class BenchmarkRequest(BaseModel):
-    algorithm_family: str
-    source_code: str
-    entrypoint: str
-    sizes: List[int] = [100, 500, 1000, 2500]
+    algorithm_family: str = Field(..., min_length=1, max_length=60)
+    source_code: str = Field(..., min_length=1, max_length=100_000)
+    entrypoint: str = Field(..., min_length=1, max_length=100, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    sizes: List[int] = Field(default=[100, 500, 1000, 2500], min_length=3, max_length=10)
 
 
 class ComplexityFitResponse(BaseModel):

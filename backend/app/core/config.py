@@ -40,8 +40,20 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     ALGORITHM: str = "HS256"
 
-    # CORS
-    BACKEND_CORS_ORIGINS: List[str] = ["*"]
+    # CORS (Explicit local dev origins by default; override via BACKEND_CORS_ORIGINS)
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+
+    # Rate Limiting (per-minute sliding window per client IP & bucket)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS_PER_MINUTE: int = 180
+    RATE_LIMIT_AUTH_PER_MINUTE: int = 40
+    RATE_LIMIT_AI_PER_MINUTE: int = 45
+    RATE_LIMIT_EXECUTION_PER_MINUTE: int = 45
 
     # Database: SQLite by default for zero-friction local run, PostgreSQL compatible
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./evocode.db")

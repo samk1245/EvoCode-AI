@@ -1,4 +1,5 @@
 """AI Project Builder & Private/Workspace Code Snippet Library endpoints."""
+from pathlib import PurePosixPath
 import io
 import json
 import uuid
@@ -255,8 +256,11 @@ def export_project_zip(
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in json.loads(proj.file_tree_json or "[]"):
-            path = str(f.get("path", "file.txt")).lstrip("/\\")
-            zf.writestr(path, str(f.get("content", "")))
+            raw_path = str(f.get("path", "file.txt")).replace("\\", "/")
+            safe_parts = [p for p in PurePosixPath(raw_path).parts if p not in ("", ".", "..", "/")]
+            if not safe_parts:
+                continue
+            zf.writestr("/".join(safe_parts), str(f.get("content", "")))
     buf.seek(0)
     filename = proj.name.lower().replace(" ", "_")
     return Response(

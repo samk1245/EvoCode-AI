@@ -1,8 +1,11 @@
 """Developer productivity suite: GitHub analyzer, SQL assistant, Regex, JSON, API docs, Git, DSA, Interview & Roadmaps."""
 import ast
 import json
+import os
 import re
 import sqlite3
+import subprocess
+import sys
 from typing import Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException
 import httpx
@@ -122,12 +125,44 @@ async def analyze_github_repository(
     }
 
 
+def _split_sql_statements(sql_text: str) -> List[str]:
+    """Split SQL into individual statements while respecting single/double quoted literals."""
+    statements: List[str] = []
+    buf: List[str] = []
+    in_single = False
+    in_double = False
+    i = 0
+    while i < len(sql_text):
+        ch = sql_text[i]
+        if ch == "'" and not in_double:
+            if in_single and i + 1 < len(sql_text) and sql_text[i + 1] == "'":
+                buf.append("''")
+                i += 2
+                continue
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            in_double = not in_double
+        elif ch == ";" and not in_single and not in_double:
+            stmt = "".join(buf).strip()
+            if stmt:
+                statements.append(stmt)
+            buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    tail = "".join(buf).strip()
+    if tail:
+        statements.append(tail)
+    return statements
+
+
 @router.post("/devtools/sql")
 def sql_query_assistant(
     req: SqlAssistRequest,
     _current_user: User = Depends(get_current_user),
 ):
-    """Validate SQL, run EXPLAIN QUERY PLAN & sandboxed in-memory SQLite execution, and lint anti-patterns."""
+    """Validate SQL, run EXPLAIN QUERY PLAN & sandboxed in-memory SQLite execution with step budget, and lint anti-patterns."""
     sql_clean = req.sql.strip()
     upper_sql = sql_clean.upper()
 
@@ -144,7 +179,14 @@ def sql_query_assistant(
         warnings.append("Consider adding a `LIMIT` clause on unbounded SELECT queries.")
 
     conn = sqlite3.connect(":memory:")
+    steps = [0]
+
+    def _progress_guard() -> int:
+        steps[0] += 1
+        return 1 if steps[0] > 250 else 0
+
     try:
+        conn.set_progress_handler(_progress_guard, 1000)
         if req.schema_sql and req.schema_sql.strip():
             if any(kw in req.schema_sql.upper() for kw in ("ATTACH ", "PRAGMA ", "LOAD_EXTENSION")):
                 raise HTTPException(status_code=400, detail="Forbidden directive in schema DDL.")
@@ -158,8 +200,7 @@ def sql_query_assistant(
         if req.execute_in_memory:
             try:
                 cur = conn.cursor()
-                # If multiple statements (e.g., INSERT + SELECT), execute script up to last statement if needed
-                statements = [s.strip() for s in sql_clean.split(";") if s.strip()]
+                statements = _split_sql_statements(sql_clean)
                 for stmt in statements[:-1]:
                     cur.execute(stmt)
                 last_stmt = statements[-1] if statements else sql_clean
@@ -174,6 +215,11 @@ def sql_query_assistant(
                     columns = [d[0] for d in cur.description]
                     rows = [list(r) for r in cur.fetchmany(100)]
                 conn.commit()
+            except sqlite3.OperationalError as exc:
+                if "interrupted" in str(exc).lower():
+                    error = "Query aborted: exceeded in-memory SQL execution step budget (possible infinite recursion)."
+                else:
+                    error = str(exc)
             except sqlite3.Error as exc:
                 error = str(exc)
 
@@ -205,12 +251,32 @@ def get_regex_library(_current_user: User = Depends(get_current_user)):
     return REGEX_LIBRARY
 
 
+_REGEX_WORKER = r'''
+import json, re, sys
+payload = json.loads(sys.stdin.read())
+compiled = re.compile(payload["pattern"], payload["flags"])
+matches = []
+for idx, m in enumerate(compiled.finditer(payload["text"])):
+    if idx >= 100:
+        break
+    matches.append({
+        "match": m.group(0),
+        "start": m.start(),
+        "end": m.end(),
+        "groups": list(m.groups()),
+        "named_groups": m.groupdict(),
+    })
+replaced = compiled.sub(payload["replacement"], payload["text"]) if payload["replacement"] is not None else None
+sys.stdout.write(json.dumps({"matches": matches, "replaced": replaced}))
+'''
+
+
 @router.post("/devtools/regex")
 def test_regex(
     req: RegexTestRequest,
     _current_user: User = Depends(get_current_user),
 ):
-    """Compile and execute regex with capture groups, substitution preview, and ReDoS check."""
+    """Compile and execute regex in a timeout-bounded subprocess with capture groups and ReDoS check."""
     flag_val = 0
     if "i" in req.flags.lower():
         flag_val |= re.IGNORECASE
@@ -224,32 +290,47 @@ def test_regex(
         redos_warning = "Nested quantifier detected (e.g. (a+)+) — risk of catastrophic backtracking (ReDoS)."
 
     try:
-        compiled = re.compile(req.pattern, flag_val)
+        re.compile(req.pattern, flag_val)
     except re.error as exc:
         return {"valid": False, "error": str(exc), "matches": [], "replaced": None, "redos_warning": redos_warning}
 
-    matches = []
-    for idx, m in enumerate(compiled.finditer(req.test_text)):
-        if idx >= 100:
-            break
-        matches.append({
-            "match": m.group(0),
-            "start": m.start(),
-            "end": m.end(),
-            "groups": list(m.groups()),
-            "named_groups": m.groupdict(),
-        })
+    clean_env = {"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
+    if os.name == "nt" and "SYSTEMROOT" in os.environ:
+        clean_env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
 
-    replaced = None
-    if req.replacement is not None:
-        replaced = compiled.sub(req.replacement, req.test_text)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-I", "-c", _REGEX_WORKER],
+            input=json.dumps({
+                "pattern": req.pattern,
+                "flags": flag_val,
+                "text": req.test_text,
+                "replacement": req.replacement,
+            }),
+            capture_output=True,
+            text=True,
+            timeout=1.5,
+            env=clean_env,
+        )
+        data = json.loads(proc.stdout)
+    except subprocess.TimeoutExpired:
+        return {
+            "valid": False,
+            "error": "Regex execution timed out (1.5s) — catastrophic backtracking (ReDoS) prevented.",
+            "matches": [],
+            "replaced": None,
+            "redos_warning": redos_warning or "Pattern triggered backtracking timeout.",
+        }
+    except Exception as exc:
+        return {"valid": False, "error": str(exc), "matches": [], "replaced": None, "redos_warning": redos_warning}
 
+    matches = data.get("matches", [])
     return {
         "valid": True,
         "error": None,
         "match_count": len(matches),
         "matches": matches,
-        "replaced": replaced,
+        "replaced": data.get("replaced"),
         "redos_warning": redos_warning,
     }
 
@@ -319,7 +400,8 @@ def json_formatter_validator(
             "pydantic": None,
         }
 
-    formatted = json.dumps(parsed, indent=req.indent or 2, sort_keys=req.sort_keys)
+    indent_val = req.indent if req.indent is not None else 2
+    formatted = json.dumps(parsed, indent=indent_val if indent_val > 0 else None, sort_keys=req.sort_keys)
     minified = json.dumps(parsed, separators=(",", ":"), sort_keys=req.sort_keys)
     ts_code, py_code = _json_to_ts_and_pydantic(parsed) if req.generate_types else ("", "")
     return {
