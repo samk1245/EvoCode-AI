@@ -114,7 +114,7 @@ export const BenchmarkExplorer: React.FC = () => {
           type="button"
           onClick={handleRun}
           disabled={isRunning}
-          className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20 self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/20 self-start sm:self-auto"
         >
           <Play className="w-4 h-4 fill-white" />
           <span>{isRunning ? 'Benchmarking Workloads...' : 'Run Scaling Suite'}</span>
@@ -194,20 +194,61 @@ export const BenchmarkExplorer: React.FC = () => {
                 </div>
               </div>
 
-              {/* Scaling Bar Visualization */}
-              <div className="p-4 rounded-2xl glass-panel space-y-2.5">
-                <div className="text-xs font-bold text-slate-900 dark:text-white">Median Runtime Curve</div>
+              {/* Scaling SVG Line Curve + Bars */}
+              <div className="p-4 rounded-2xl glass-panel space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Empirical Runtime Scaling Curve</span>
+                  <span className="text-[10px] font-mono text-emerald-500">N vs Median (ms)</span>
+                </div>
+                {result.data_points.length >= 2 && (
+                  <div className="w-full overflow-x-auto">
+                    <svg viewBox="0 0 460 150" className="w-full h-36 bg-emerald-50/40 dark:bg-[#050d09] rounded-xl border border-emerald-500/15">
+                      {(() => {
+                        const pts = result.data_points;
+                        const maxN = Math.max(...pts.map((p) => p.size));
+                        const minN = Math.min(...pts.map((p) => p.size));
+                        const coords = pts.map((p) => {
+                          const x = 36 + ((p.size - minN) / Math.max(1, maxN - minN)) * 390;
+                          const y = 122 - (p.median_ms / maxMedian) * 96;
+                          return { x, y, ...p };
+                        });
+                        const poly = coords.map((c) => `${c.x},${c.y}`).join(' ');
+                        const area = `36,122 ${poly} ${coords[coords.length - 1].x},122`;
+                        return (
+                          <>
+                            <polygon points={area} fill="url(#benchFill)" opacity={0.28} />
+                            <polyline points={poly} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                            {coords.map((c) => (
+                              <g key={c.size}>
+                                <circle cx={c.x} cy={c.y} r={4} fill="#34d399" stroke="#047857" strokeWidth="1.5" />
+                                <text x={c.x} y={139} textAnchor="middle" fill="#64748b" fontSize={9} fontFamily="JetBrains Mono, monospace">
+                                  {c.size}
+                                </text>
+                              </g>
+                            ))}
+                            <defs>
+                              <linearGradient id="benchFill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#34d399" />
+                                <stop offset="100%" stopColor="#047857" stopOpacity="0" />
+                              </linearGradient>
+                            </defs>
+                          </>
+                        );
+                      })()}
+                    </svg>
+                  </div>
+                )}
                 <div className="space-y-2">
                   {result.data_points.map((pt) => (
                     <div key={pt.size} className="flex items-center gap-3 text-xs font-mono">
                       <span className="w-16 text-slate-500">N={pt.size}</span>
-                      <div className="flex-1 h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div className="flex-1 h-2.5 rounded-full bg-emerald-500/15 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-violet-500"
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-700 to-emerald-400"
                           style={{ width: `${Math.max(4, Math.round((pt.median_ms / maxMedian) * 100))}%` }}
                         />
                       </div>
-                      <span className="w-20 text-right text-cyan-400">{pt.median_ms.toFixed(3)} ms</span>
+                      <span className="w-20 text-right text-emerald-600 dark:text-emerald-400">{pt.median_ms.toFixed(3)} ms</span>
                     </div>
                   ))}
                 </div>

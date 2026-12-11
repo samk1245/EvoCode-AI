@@ -199,24 +199,60 @@ export const DevToolsHub: React.FC<DevToolsHubProps> = ({ onOpenAuth, onSendToSt
                   </div>
                 )}
                 {ghResult && (
-                  <div className="p-4 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+                  <div className="p-4 rounded-xl bg-emerald-50/60 dark:bg-[#050d09]/80 border border-emerald-500/20 space-y-3 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-900 dark:text-white">{ghResult.full_name}</span>
-                      <span className="font-mono text-emerald-400">Health: {ghResult.health_score}%</span>
+                      <span className="font-mono text-emerald-500 font-bold">Health: {ghResult.health_score}%</span>
                     </div>
                     <p className="text-slate-500">{ghResult.description}</p>
                     <div className="flex flex-wrap gap-2 font-mono text-[11px]">
                       <span>Stars: {ghResult.stars}</span>
                       <span>• Forks: {ghResult.forks}</span>
+                      <span>• Open Issues: {ghResult.open_issues}</span>
                       <span>• License: {ghResult.license}</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {ghResult.languages?.map((l: any) => (
-                        <span key={l.language} className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 text-[10px] font-mono">
+                        <span key={l.language} className="px-2 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-[10px] font-mono">
                           {l.language} {l.pct}%
                         </span>
                       ))}
                     </div>
+                    {ghResult.checks && (
+                      <div className="grid grid-cols-3 gap-1.5 pt-1 text-[10px] font-mono">
+                        {Object.entries(ghResult.checks).map(([k, ok]) => (
+                          <div
+                            key={k}
+                            className={`px-2 py-1 rounded border ${
+                              ok
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300'
+                                : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                            }`}
+                          >
+                            {ok ? '✓' : '✕'} {k.replace('has_', '')}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {ghResult.recent_commits?.length > 0 && (
+                      <div className="space-y-1 pt-1 border-t border-emerald-500/15">
+                        <div className="text-[10px] font-mono uppercase text-slate-400">Recent Commits</div>
+                        {ghResult.recent_commits.slice(0, 4).map((c: any) => (
+                          <div key={c.sha} className="text-[11px] font-mono truncate text-slate-600 dark:text-slate-300">
+                            <span className="text-emerald-500">{c.sha}</span> {c.message}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {ghResult.contributors?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {ghResult.contributors.map((ct: any) => (
+                          <span key={ct.login} className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-[10px] font-mono text-emerald-700 dark:text-emerald-300">
+                            @{ct.login} ({ct.contributions})
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

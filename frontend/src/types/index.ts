@@ -100,6 +100,8 @@ export interface DashboardSummary {
     projects_total: number;
     conversations_total: number;
     snippets_total: number;
+    revisions_total?: number;
+    avg_quality_score?: number | null;
     ai_requests_count: number;
     executions_count: number;
     tokens_estimated: number;
@@ -135,6 +137,8 @@ export interface DashboardSummary {
     updated_at: string;
   }>;
   activity_series: Array<{ date: string; actions: number }>;
+  language_breakdown?: Array<{ language: string; count: number }>;
+  mode_breakdown?: Array<{ mode: string; count: number }>;
   recommendations: Array<{
     id: string;
     title: string;
@@ -143,6 +147,28 @@ export interface DashboardSummary {
     cta: string;
   }>;
   accessible_runs_count: number;
+}
+
+export interface ProductivityAnalytics {
+  timeline_14d: Array<{
+    date: string;
+    ai_calls: number;
+    sandbox_runs: number;
+    other: number;
+    total: number;
+  }>;
+  quality_trend: Array<{
+    title: string;
+    score: number;
+    language: string;
+    created_at: string;
+  }>;
+  totals: {
+    ai_requests: number;
+    sandbox_executions: number;
+    tokens_estimated: number;
+    saved_revisions: number;
+  };
 }
 
 export interface NotificationItem {
@@ -164,15 +190,45 @@ export interface AIStatus {
   notice: string;
 }
 
+export interface OptimizationSuggestion {
+  id: string;
+  line: number;
+  category: string;
+  impact: 'high' | 'medium' | 'low';
+  title: string;
+  complexity_before: string;
+  complexity_after: string;
+  explanation: string;
+  suggestion: string;
+}
+
 export interface ASTAnalysisResult {
   syntax_valid: boolean;
   syntax_error?: { line: number; offset: number; message: string } | null;
+  language?: string;
   quality_score: number | null;
+  quality_grade?: string | null;
+  quality_breakdown?: {
+    correctness_safety: number;
+    maintainability: number;
+    performance_efficiency: number;
+    security: number;
+    documentation: number;
+  } | null;
   cyclomatic_complexity?: number;
   max_nesting_depth?: number;
   estimated_time_complexity?: string;
+  metrics?: {
+    total_lines: number;
+    code_lines: number;
+    comment_lines: number;
+    comment_ratio: number;
+    maintainability_index?: number;
+  };
   issues: Array<{ line: number; severity: string; rule: string; message: string }>;
   security_findings: Array<{ line: number; severity: string; cwe: string; title: string; remediation: string }>;
+  optimization_suggestions?: OptimizationSuggestion[];
+  optimized_preview?: string;
 }
 
 export interface AIStudioResult {
@@ -183,9 +239,100 @@ export interface AIStudioResult {
   model_used: string;
   content: string;
   code_output: string;
+  code_validation?: { checked: boolean; syntax_valid: boolean; error: string | null };
   compare_variant: string;
   analysis?: ASTAnalysisResult | null;
+  follow_up_questions?: string[];
   latency_ms: number;
+}
+
+export interface CodeRevision {
+  id: string;
+  title: string;
+  language: string;
+  file_path: string;
+  code: string;
+  quality_score: number | null;
+  complexity_summary: string;
+  change_note: string;
+  project_id?: string | null;
+  conversation_id?: string | null;
+  created_at: string;
+}
+
+export interface CodeDiffResult {
+  unified_diff: string;
+  hunks: Array<{
+    type: 'equal' | 'insert' | 'delete';
+    old_line: number | null;
+    new_line: number | null;
+    text: string;
+  }>;
+  lines_added: number;
+  lines_removed: number;
+  similarity_pct: number;
+  base_metrics: {
+    lines: number;
+    quality_score: number | null;
+    cyclomatic_complexity: number | null;
+    estimated_complexity: string | null;
+  };
+  target_metrics: {
+    lines: number;
+    quality_score: number | null;
+    cyclomatic_complexity: number | null;
+    estimated_complexity: string | null;
+  };
+  quality_delta: number | null;
+}
+
+export interface ProjectAnalysisResult {
+  project_name: string;
+  summary: {
+    files_count: number;
+    total_lines: number;
+    overall_quality_score: number;
+    total_issues: number;
+    total_security_findings: number;
+    layers: Record<string, number>;
+  };
+  files: Array<{
+    path: string;
+    language: string;
+    layer: string;
+    lines: number;
+    quality_score: number | null;
+    quality_grade: string | null;
+    cyclomatic_complexity: number;
+    estimated_time_complexity: string;
+    functions: string[];
+    classes: string[];
+    imports: string[];
+    issues_count: number;
+    security_count: number;
+  }>;
+  hotspots: Array<{
+    path: string;
+    layer: string;
+    quality_score: number | null;
+    issues_count: number;
+    security_count: number;
+    cyclomatic_complexity: number;
+  }>;
+  issues: Array<{ file: string; line: number; severity: string; rule: string; message: string }>;
+  security_findings: Array<{ file: string; line: number; severity: string; cwe: string; title: string; remediation: string }>;
+  architecture_graph: {
+    nodes: Array<{
+      id: string;
+      label: string;
+      layer: string;
+      language: string;
+      lines: number;
+      quality_score: number | null;
+      issues_count: number;
+    }>;
+    edges: Array<{ source: string; target: string; type: string }>;
+  };
 }
 
 export interface AIConversationSummary {

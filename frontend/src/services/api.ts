@@ -5,11 +5,15 @@ import {
   AlgorithmCatalogItem,
   ASTAnalysisResult,
   BenchmarkScalingResult,
+  CodeDiffResult,
+  CodeRevision,
   CodeSnippet,
   DashboardSummary,
   NotificationItem,
   OptimizationRun,
+  ProductivityAnalytics,
   Project,
+  ProjectAnalysisResult,
   PromptTemplate,
   SandboxResult,
   User,
@@ -101,6 +105,7 @@ export const updateMyProfile = (payload: Omit<Partial<User>, 'preferences'> & { 
   apiFetch<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(payload) });
 
 export const fetchDashboardSummary = () => apiFetch<DashboardSummary>('/dashboard/summary');
+export const fetchProductivityAnalytics = () => apiFetch<ProductivityAnalytics>('/analytics/productivity');
 
 export const fetchNotifications = () => apiFetch<NotificationItem[]>('/notifications');
 export const markNotificationRead = (id: string) => apiFetch('/notifications/' + id + '/read', { method: 'POST' });
@@ -125,7 +130,21 @@ export const runAIStudio = (payload: {
 
 export async function streamAIStudio(
   payload: Record<string, unknown>,
-  onEvent: (evt: { type: string; text?: string; engine_mode?: string; model?: string; provider_configured?: boolean; code_output?: string; message?: string }) => void
+  onEvent: (evt: {
+    type: string;
+    text?: string;
+    engine_mode?: string;
+    model?: string;
+    provider_configured?: boolean;
+    conversation_id?: string;
+    message_id?: string;
+    code_output?: string;
+    code_validation?: { checked: boolean; syntax_valid: boolean; error: string | null };
+    follow_up_questions?: string[];
+    analysis?: ASTAnalysisResult | null;
+    latency_ms?: number;
+    message?: string;
+  }) => void
 ) {
   const token = getStoredToken();
   const res = await fetch(`${API_BASE}/ai/studio/stream`, {
@@ -184,8 +203,39 @@ export const formatCodeRemote = (payload: { language: string; code: string }) =>
     body: JSON.stringify(payload),
   });
 
+export const fetchRevisions = (projectId?: string, conversationId?: string) => {
+  const params = new URLSearchParams();
+  if (projectId) params.set('project_id', projectId);
+  if (conversationId) params.set('conversation_id', conversationId);
+  return apiFetch<CodeRevision[]>(`/revisions?${params.toString()}`);
+};
+export const createRevision = (payload: {
+  title: string;
+  language: string;
+  file_path: string;
+  code: string;
+  change_note?: string;
+  project_id?: string | null;
+  conversation_id?: string | null;
+}) => apiFetch<CodeRevision>('/revisions', { method: 'POST', body: JSON.stringify(payload) });
+export const deleteRevision = (id: string) => apiFetch(`/revisions/${id}`, { method: 'DELETE' });
+export const diffCodeVersions = (payload: {
+  base_code: string;
+  target_code: string;
+  base_label?: string;
+  target_label?: string;
+  language?: string;
+}) => apiFetch<CodeDiffResult>('/code/diff', { method: 'POST', body: JSON.stringify(payload) });
+
 // --- Projects & Snippets ---
 export const fetchProjects = () => apiFetch<{ total: number; items: Project[] }>('/projects');
+export const analyzeProject = (projectId: string) =>
+  apiFetch<ProjectAnalysisResult>(`/projects/${projectId}/analyze`, { method: 'POST' });
+export const generateProjectDocs = (projectId: string, applyToReadme: boolean = false) =>
+  apiFetch<{ markdown: string; applied_to_readme: boolean; summary: ProjectAnalysisResult['summary'] }>(
+    `/projects/${projectId}/docs?apply_to_readme=${applyToReadme}`,
+    { method: 'POST' }
+  );
 export const generateProject = (payload: {
   name: string;
   description: string;
