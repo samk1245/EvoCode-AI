@@ -15,12 +15,12 @@
 
 **EvoCode AI** accepts baseline algorithm implementations, explores the candidate solution space through rule-based AST transformations and evolutionary search, verifies candidates against rigorous correctness invariants, and benchmarks them with nanosecond-resolution telemetry.
 
-- **Zero-Trust Candidate Verification**: Incorrect code is never ranked higher merely because it executes faster. Invariants (monotonicity, multiset conservation, triangular inequality) are validated before benchmarking.
-- **AST Security Sandbox**: Static AST inspection blocks unauthorized imports, system commands, dynamic `eval`/`exec`, and dunder attribute tampering.
-- **Interactive 3D Holographic Workflow Studio**: WebGL & Three.js 3D spatial pipeline visualizer with orbital camera controls, animated particle streams, live candidate orbits, and stage telemetry inspector.
-- **Candidate Diff Matrix**: Side-by-side differential code inspector comparing baseline algorithms vs evolved candidates with throughput multipliers, latency drops, and memory profiles.
-- **Empirical Complexity Fitting**: Regresses empirical runtime curves against asymptotic Big-O bounds ($O(1)$, $O(\log N)$, $O(N)$, $O(N \log N)$, $O(N^2)$) with $R^2$ scores.
-- **Modern Developer Studio UI**: Responsive dark-mode React interface with real-time optimization monitoring, code telemetry, and exportable markdown audit reports.
+- **Multi-Language Static Analysis & Quality Scoring**: Deep AST bug detection for Python (unreachable code, unused imports/vars, `== None`, silent `except`, builtin shadowing) plus structural analysis for TypeScript, JavaScript, Go, Rust, C++, Java, and SQL with 5-axis quality breakdowns and CWE security audits.
+- **Intelligent Optimization Advisor & Debugger**: Detects O(N^2) list lookups in loops, branching recursion missing `@lru_cache`, string concatenation loops, and parses tracebacks into actionable root-cause fixes.
+- **Contextual AI Code Studio & Version Diffing**: Multi-turn conversation memory, multi-file project context, contextual follow-up questions, saved code snapshots, and interactive Monaco side-by-side/unified diffs.
+- **Multi-File Project Analyzer & Architecture Graph**: Classifies project files into layers (`ui`, `api`, `core`, `data`, `tests`), visualizes module dependencies, and generates Mermaid architecture docs.
+- **Zero-Trust Candidate Verification & Subprocess Sandbox**: Isolated `python -I` execution for Studio runs, scaling benchmarks, and regex evaluation, paired with Argon2/JWT RBAC and sliding-window API rate limiting.
+- **Interactive 3D Pipeline & Developer Analytics**: Three.js 3D spatial workflow visualizer, 14-day telemetry charts, and light/dark green studio themes.
 
 ---
 
