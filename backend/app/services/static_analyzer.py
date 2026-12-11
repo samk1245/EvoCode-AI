@@ -1,8 +1,21 @@
 """Real static AST analyzer for code quality review, security scanning, explanation, docs, and tests."""
 import ast
 import json
+import math
 import re
 from typing import Any, Dict, List, Optional
+
+from backend.app.services.multilang_analyzer import (
+    _score_breakdown,
+    analyze_multilang_code,
+    is_multilang_supported,
+)
+from backend.app.services.optimization_advisor import analyze_python_optimizations
+
+SHADOWED_BUILTINS = {
+    "list", "dict", "set", "str", "int", "float", "bool", "tuple",
+    "id", "type", "sum", "len", "min", "max", "filter", "map", "input", "object",
+}
 
 
 SECRET_PATTERNS = [
@@ -26,6 +39,8 @@ class _ASTMetricsVisitor(ast.NodeVisitor):
         self.has_recursion = False
         self.nested_loop_depth = 0
         self.max_loop_depth = 0
+        self.imported_symbols: List[tuple[str, int]] = []
+        self.used_names: set[str] = set()
 
     def _enter_branch(self):
         self.complexity += 1
@@ -38,6 +53,8 @@ class _ASTMetricsVisitor(ast.NodeVisitor):
     def visit_Import(self, node: ast.Import):
         for alias in node.names:
             self.imports.append(alias.name)
+            bound = alias.asname or alias.name.split(".")[0]
+            self.imported_symbols.append((bound, node.lineno))
             root = alias.name.split(".")[0]
             if root in {"pickle", "marshal", "telnetlib"}:
                 self.security_findings.append({
@@ -52,6 +69,33 @@ class _ASTMetricsVisitor(ast.NodeVisitor):
     def visit_ImportFrom(self, node: ast.ImportFrom):
         if node.module:
             self.imports.append(node.module)
+        for alias in node.names:
+            if alias.name != "*":
+                self.imported_symbols.append((alias.asname or alias.name, node.lineno))
+        self.generic_visit(node)
+
+    def visit_Name(self, node: ast.Name):
+        if isinstance(node.ctx, ast.Load):
+            self.used_names.add(node.id)
+        elif isinstance(node.ctx, ast.Store) and node.id in SHADOWED_BUILTINS:
+            self.issues.append({
+                "line": node.lineno,
+                "severity": "warning",
+                "rule": "builtin-shadowing",
+                "message": f"Variable '{node.id}' shadows Python built-in `{node.id}`.",
+            })
+        self.generic_visit(node)
+
+    def visit_Compare(self, node: ast.Compare):
+        for op, comp in zip(node.ops, node.comparators):
+            if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(comp, ast.Constant) and comp.value is None:
+                op_sym = "is" if isinstance(op, ast.Eq) else "is not"
+                self.issues.append({
+                    "line": node.lineno,
+                    "severity": "warning",
+                    "rule": "none-comparison",
+                    "message": f"Use `{op_sym} None` instead of `== None` / `!= None` (PEP 8).",
+                })
         self.generic_visit(node)
 
     def visit_ClassDef(self, node: ast.ClassDef):
@@ -80,6 +124,36 @@ class _ASTMetricsVisitor(ast.NodeVisitor):
         args = [a.arg for a in node.args.args]
         length = (node.end_lineno or node.lineno) - node.lineno + 1
         has_doc = ast.get_docstring(node) is not None
+
+        for a_name in args:
+            if a_name in SHADOWED_BUILTINS:
+                self.issues.append({
+                    "line": node.lineno,
+                    "severity": "warning",
+                    "rule": "builtin-shadowing",
+                    "message": f"Parameter '{a_name}' in `{node.name}` shadows Python built-in `{a_name}`.",
+                })
+
+        # Detect unreachable code in function body blocks
+        self._check_unreachable_statements(node.body)
+
+        # Detect unused local variables in function scope
+        assigned_locals: Dict[str, int] = {}
+        loaded_locals: set[str] = set()
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name):
+                if isinstance(sub.ctx, ast.Store) and not sub.id.startswith("_"):
+                    assigned_locals.setdefault(sub.id, sub.lineno)
+                elif isinstance(sub.ctx, ast.Load):
+                    loaded_locals.add(sub.id)
+        for var_name, v_line in assigned_locals.items():
+            if var_name not in loaded_locals and var_name not in args:
+                self.issues.append({
+                    "line": v_line,
+                    "severity": "info",
+                    "rule": "unused-variable",
+                    "message": f"Local variable '{var_name}' in `{node.name}` is assigned but never read.",
+                })
 
         # Detect recursion
         for sub in ast.walk(node):
@@ -143,6 +217,23 @@ class _ASTMetricsVisitor(ast.NodeVisitor):
         self.nested_loop_depth -= 1
         self._exit_branch()
 
+    def _check_unreachable_statements(self, stmts: List[ast.stmt]):
+        terminated = False
+        for stmt in stmts:
+            if terminated:
+                self.issues.append({
+                    "line": stmt.lineno,
+                    "severity": "warning",
+                    "rule": "unreachable-code",
+                    "message": "Unreachable statement detected after `return`, `raise`, `break`, or `continue`.",
+                })
+                break
+            if isinstance(stmt, (ast.Return, ast.Raise, ast.Break, ast.Continue)):
+                terminated = True
+            for child_body in (getattr(stmt, "body", None), getattr(stmt, "orelse", None), getattr(stmt, "finalbody", None)):
+                if isinstance(child_body, list):
+                    self._check_unreachable_statements(child_body)
+
     def visit_ExceptHandler(self, node: ast.ExceptHandler):
         self.complexity += 1
         if node.type is None:
@@ -151,6 +242,13 @@ class _ASTMetricsVisitor(ast.NodeVisitor):
                 "severity": "warning",
                 "rule": "bare-except",
                 "message": "Bare 'except:' catches SystemExit/KeyboardInterrupt. Catch explicit exception types.",
+            })
+        if len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
+            self.issues.append({
+                "line": node.lineno,
+                "severity": "warning",
+                "rule": "silent-except",
+                "message": "Exception handler silently ignores errors with `pass`; log or re-raise explicitly.",
             })
         self.generic_visit(node)
 
@@ -279,11 +377,32 @@ def analyze_python_ast(code: str) -> Dict[str, Any]:
             ],
             "security_findings": findings_sec,
             "estimated_time_complexity": "N/A (syntax error)",
+            "language": "python",
+            "quality_grade": "F",
+            "quality_breakdown": {
+                "correctness_safety": 10,
+                "maintainability": 20,
+                "performance_efficiency": 50,
+                "security": 100 if not findings_sec else 40,
+                "documentation": 50,
+            },
+            "optimization_suggestions": [],
+            "optimized_preview": "",
         }
 
     visitor = _ASTMetricsVisitor()
     visitor.visit(tree)
     all_sec = findings_sec + visitor.security_findings
+
+    # Flag unused imports
+    for sym, imp_line in visitor.imported_symbols:
+        if sym not in visitor.used_names and not sym.startswith("_"):
+            visitor.issues.append({
+                "line": imp_line,
+                "severity": "info",
+                "rule": "unused-import",
+                "message": f"Imported symbol '{sym}' appears unused.",
+            })
 
     if visitor.max_depth > 3:
         visitor.issues.append({
@@ -293,25 +412,35 @@ def analyze_python_ast(code: str) -> Dict[str, Any]:
             "message": f"Maximum control-flow nesting depth is {visitor.max_depth}. Use early returns to flatten logic.",
         })
 
-    # Objective deterministic quality score calculation
-    score = 100
-    for iss in visitor.issues:
-        if iss["severity"] == "error":
-            score -= 25
-        elif iss["severity"] == "warning":
-            score -= 8
-        else:
-            score -= 3
-    for sec in all_sec:
-        if sec["severity"] == "critical":
-            score -= 22
-        elif sec["severity"] == "high":
-            score -= 15
-        else:
-            score -= 8
-    if visitor.complexity > 12:
-        score -= min(15, (visitor.complexity - 12) * 2)
-    score = max(0, min(100, score))
+    opt_info = analyze_python_optimizations(code)
+    for opt in opt_info["suggestions"]:
+        if opt["impact"] in ("high", "medium"):
+            visitor.issues.append({
+                "line": opt["line"],
+                "severity": "warning" if opt["impact"] == "high" else "info",
+                "rule": "perf-optimization",
+                "message": opt["title"],
+            })
+
+    raw_lines = code.splitlines()
+    total_lines = len(raw_lines)
+    blank_lines = sum(1 for ln in raw_lines if not ln.strip())
+    comment_lines = sum(1 for ln in raw_lines if ln.strip().startswith("#"))
+    code_lines = max(0, total_lines - blank_lines - comment_lines)
+    comment_ratio = round(comment_lines / max(1, code_lines), 3)
+    has_docs = any(f["has_docstring"] for f in visitor.functions) or any(c["has_docstring"] for c in visitor.classes)
+
+    scoring = _score_breakdown(
+        issues=visitor.issues,
+        security_findings=all_sec,
+        complexity=visitor.complexity,
+        max_depth=visitor.max_depth,
+        fn_count=len(visitor.functions),
+        comment_ratio=comment_ratio,
+        has_doc_comments=has_docs,
+    )
+    score = scoring["overall"]
+    mi = round(max(0.0, min(100.0, 100.0 - visitor.complexity * 1.8 - max(0, code_lines - 40) * 0.25 + comment_ratio * 15)), 1)
 
     # Estimate structural Big-O heuristic
     if visitor.max_loop_depth >= 3:
@@ -328,7 +457,10 @@ def analyze_python_ast(code: str) -> Dict[str, Any]:
     return {
         "syntax_valid": True,
         "syntax_error": None,
+        "language": "python",
         "quality_score": score,
+        "quality_grade": scoring["grade"],
+        "quality_breakdown": scoring["breakdown"],
         "cyclomatic_complexity": visitor.complexity,
         "max_nesting_depth": visitor.max_depth,
         "max_loop_depth": visitor.max_loop_depth,
@@ -339,6 +471,63 @@ def analyze_python_ast(code: str) -> Dict[str, Any]:
         "issues": visitor.issues,
         "security_findings": all_sec,
         "estimated_time_complexity": big_o,
+        "metrics": {
+            "total_lines": total_lines,
+            "code_lines": code_lines,
+            "comment_lines": comment_lines,
+            "comment_ratio": comment_ratio,
+            "maintainability_index": mi,
+        },
+        "optimization_suggestions": opt_info["suggestions"],
+        "optimized_preview": opt_info["optimized_preview"],
+    }
+
+
+def analyze_code_any_language(code: str, language: str = "python") -> Dict[str, Any]:
+    """Unified analyzer routing Python to deep AST analysis, JSON to schema validator, and TS/JS/Go/Rust/C++/Java/SQL to multi-lang analyzer."""
+    lang = (language or "python").strip().lower()
+    if lang in ("python", "py"):
+        return analyze_python_ast(code)
+    if lang == "json":
+        fmt = format_code_deterministic(code, "json")
+        return {
+            "syntax_valid": fmt["ok"],
+            "syntax_error": {"line": 1, "offset": 1, "message": fmt["error"]} if not fmt["ok"] else None,
+            "language": "json",
+            "issues": [] if fmt["ok"] else [{"line": 1, "severity": "error", "rule": "json-syntax", "message": fmt["error"]}],
+            "security_findings": [],
+            "quality_score": 100 if fmt["ok"] else 20,
+            "quality_grade": "A+" if fmt["ok"] else "F",
+            "quality_breakdown": {
+                "correctness_safety": 100 if fmt["ok"] else 20,
+                "maintainability": 100 if fmt["ok"] else 40,
+                "performance_efficiency": 100,
+                "security": 100,
+                "documentation": 80,
+            },
+            "cyclomatic_complexity": 1,
+            "max_nesting_depth": 1,
+            "estimated_time_complexity": "O(N) JSON parse",
+            "functions": [],
+            "classes": [],
+            "imports": [],
+            "optimization_suggestions": [],
+            "optimized_preview": "",
+        }
+    if is_multilang_supported(lang):
+        return analyze_multilang_code(code, lang)
+    return {
+        "syntax_valid": True,
+        "syntax_error": None,
+        "language": lang,
+        "issues": [],
+        "security_findings": [],
+        "quality_score": None,
+        "quality_grade": None,
+        "quality_breakdown": None,
+        "optimization_suggestions": [],
+        "optimized_preview": "",
+        "note": f"Deep AST lint markers support Python, TypeScript, JavaScript, Go, Rust, C++, Java, SQL, and JSON (active: {language}).",
     }
 
 

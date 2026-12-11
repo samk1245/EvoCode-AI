@@ -35,7 +35,7 @@ from backend.app.services.ai_service import (
     get_ai_engine_status,
     stream_live_llm,
 )
-from backend.app.services.static_analyzer import analyze_python_ast, format_code_deterministic
+from backend.app.services.static_analyzer import analyze_code_any_language, format_code_deterministic
 
 router = APIRouter()
 
@@ -371,26 +371,8 @@ def analyze_code_static(
     req: CodeFormatRequest,
     _current_user: User = Depends(get_current_user),
 ):
-    """Static AST diagnostic check for Monaco editor error markers & quality score."""
-    if req.language.lower() in ("python", "py"):
-        return analyze_python_ast(req.code)
-    if req.language.lower() == "json":
-        fmt = format_code_deterministic(req.code, "json")
-        return {
-            "syntax_valid": fmt["ok"],
-            "syntax_error": {"line": 1, "offset": 1, "message": fmt["error"]} if not fmt["ok"] else None,
-            "issues": [] if fmt["ok"] else [{"line": 1, "severity": "error", "rule": "json-syntax", "message": fmt["error"]}],
-            "security_findings": [],
-            "quality_score": 100 if fmt["ok"] else 20,
-        }
-    return {
-        "syntax_valid": True,
-        "syntax_error": None,
-        "issues": [],
-        "security_findings": [],
-        "quality_score": None,
-        "note": f"Deep AST lint markers currently support Python and JSON (active: {req.language}).",
-    }
+    """Multi-language static AST/structural diagnostic check for Monaco editor error markers & quality score."""
+    return analyze_code_any_language(req.code, req.language)
 
 
 @router.post("/sandbox/format")
