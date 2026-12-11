@@ -232,6 +232,23 @@ class Notification(Base):
     user = relationship("User", back_populates="notifications")
 
 
+class CodeRevision(Base):
+    __tablename__ = "code_revisions"
+
+    id = Column(String(36), primary_key=True, default=_uuid, index=True)
+    owner_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    project_id = Column(String(36), ForeignKey("projects.id"), nullable=True, index=True)
+    conversation_id = Column(String(36), ForeignKey("ai_conversations.id"), nullable=True, index=True)
+    title = Column(String(160), nullable=False)
+    language = Column(String(40), default="python", nullable=False)
+    file_path = Column(String(200), default="main.py", nullable=False)
+    code = Column(Text, nullable=False)
+    quality_score = Column(Integer, nullable=True)
+    complexity_summary = Column(String(120), default="")
+    change_note = Column(String(300), default="")
+    created_at = Column(DateTime, default=_utcnow, nullable=False)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_logs"
 

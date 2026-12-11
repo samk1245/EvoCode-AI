@@ -81,6 +81,25 @@ class AIStudioRequest(BaseModel):
     workspace_id: Optional[str] = None
     compare_mode: bool = False
     error_trace: Optional[str] = None
+    project_files: Optional[List[Dict[str, str]]] = None
+
+
+class CodeRevisionCreateRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=160)
+    language: str = Field("python", max_length=40)
+    file_path: str = Field("main.py", max_length=200)
+    code: str = Field(..., min_length=1, max_length=100_000)
+    change_note: str = Field("", max_length=300)
+    project_id: Optional[str] = None
+    conversation_id: Optional[str] = None
+
+
+class CodeDiffRequest(BaseModel):
+    base_code: str = Field(..., max_length=100_000)
+    target_code: str = Field(..., max_length=100_000)
+    base_label: str = Field("Version A", max_length=80)
+    target_label: str = Field("Version B", max_length=80)
+    language: str = Field("python", max_length=40)
 
 
 class PromptTemplateCreate(BaseModel):
