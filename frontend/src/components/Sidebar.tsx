@@ -93,18 +93,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Brand Header */}
           <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 dark:border-slate-800/80">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-800 via-emerald-600 to-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-600/25 shrink-0">
                 <Dna className="w-4 h-4 text-white" />
               </div>
               {!isCollapsed && (
                 <div className="min-w-0">
                   <div className="font-heading font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5 text-sm">
                     <span>EvoCode</span>
-                    <span className="text-cyan-600 dark:text-cyan-400 font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30">
-                      v2
+                    <span className="text-emerald-700 dark:text-emerald-300 font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35">
+                      v2.5
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tracking-wider truncate">
+                  <div className="text-[10px] text-slate-500 dark:text-emerald-300/60 font-mono tracking-wider truncate">
                     AI DEV PLATFORM
                   </div>
                 </div>
@@ -153,18 +153,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
                       } py-2 rounded-xl text-xs font-medium transition-colors ${
                         isActive
-                          ? 'text-cyan-600 dark:text-cyan-300'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-800/40'
+                          ? 'text-emerald-800 dark:text-emerald-200 font-semibold'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-emerald-50 hover:bg-emerald-500/10'
                       }`}
                     >
                       {isActive && (
                         <motion.div
                           layoutId={reducedMotion ? undefined : isMobile ? 'mobile-nav-pill' : 'desktop-nav-pill'}
                           transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                          className="absolute inset-0 rounded-xl bg-cyan-500/12 border border-cyan-500/35"
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-500/18 to-emerald-700/10 border border-emerald-500/40"
                         />
                       )}
-                      <Icon className={`relative z-10 w-4 h-4 shrink-0 ${isActive ? 'text-cyan-500 dark:text-cyan-400' : ''}`} />
+                      <Icon className={`relative z-10 w-4 h-4 shrink-0 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : ''}`} />
                       {!isCollapsed && <span className="relative z-10 truncate">{item.label}</span>}
                     </button>
                   );

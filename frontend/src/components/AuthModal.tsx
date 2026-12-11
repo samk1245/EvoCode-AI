@@ -76,7 +76,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, allowDismis
           )}
 
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-800 via-emerald-600 to-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-600/25">
               <Dna className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -205,7 +205,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose, allowDismis
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-violet-600 hover:opacity-95 disabled:opacity-50 text-white font-semibold text-xs shadow-lg shadow-cyan-500/20 transition-all"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-emerald-400 hover:opacity-95 disabled:opacity-50 text-white font-semibold text-xs shadow-lg shadow-emerald-600/20 transition-all"
             >
               {submitting ? 'Authenticating...' : mode === 'login' ? 'Sign In' : 'Create Isolated Account'}
             </button>

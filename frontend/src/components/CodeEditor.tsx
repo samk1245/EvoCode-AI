@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Editor, { loader, OnMount } from '@monaco-editor/react';
+import Editor, { DiffEditor, loader, OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import jsonWorker from 'monaco-editor/languages/features/json/json.worker.js?worker';
@@ -80,19 +80,19 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       inherit: true,
       rules: [
         { token: 'comment', foreground: '64748b', fontStyle: 'italic' },
-        { token: 'keyword', foreground: '38bdf8', fontStyle: 'bold' },
-        { token: 'string', foreground: '34d399' },
-        { token: 'number', foreground: 'f59e0b' },
-        { token: 'type', foreground: 'a78bfa' },
+        { token: 'keyword', foreground: '34d399', fontStyle: 'bold' },
+        { token: 'string', foreground: '6ee7b7' },
+        { token: 'number', foreground: 'fbbf24' },
+        { token: 'type', foreground: '2dd4bf' },
       ],
       colors: {
-        'editor.background': '#070b18',
-        'editor.foreground': '#e2e8f0',
-        'editorLineNumber.foreground': '#475569',
-        'editorLineNumber.activeForeground': '#38bdf8',
-        'editor.lineHighlightBackground': '#0f172a',
-        'editor.selectionBackground': '#0891b244',
-        'editorCursor.foreground': '#22d3ee',
+        'editor.background': '#050d09',
+        'editor.foreground': '#ecfdf5',
+        'editorLineNumber.foreground': '#4b6b5c',
+        'editorLineNumber.activeForeground': '#34d399',
+        'editor.lineHighlightBackground': '#0b1a13',
+        'editor.selectionBackground': '#05966944',
+        'editorCursor.foreground': '#34d399',
       },
     });
 
@@ -169,18 +169,18 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         fullscreen
           ? 'fixed inset-4 z-50 shadow-2xl'
           : 'relative w-full'
-      } rounded-xl border border-slate-300/60 dark:border-slate-800 bg-white dark:bg-[#070b18] overflow-hidden flex flex-col`}
+      } rounded-xl border border-emerald-500/20 dark:border-emerald-500/25 bg-white dark:bg-[#050d09] overflow-hidden flex flex-col`}
     >
       {/* Toolbar */}
-      <div className="px-3.5 py-2 border-b border-slate-200 dark:border-slate-800/90 bg-slate-100/80 dark:bg-slate-950/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-3.5 py-2 border-b border-emerald-500/15 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-[#07130d] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 font-mono">
           <span className="flex gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500/75" />
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500/75" />
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/75" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/85" />
           </span>
-          <span className="text-slate-700 dark:text-slate-200 font-medium ml-1">{filename}</span>
-          <span className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 text-[10px] uppercase">
+          <span className="text-slate-800 dark:text-emerald-50 font-medium ml-1">{filename}</span>
+          <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-[10px] uppercase">
             {monacoLang}
           </span>
           {diagnostics.length > 0 && (
@@ -195,7 +195,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <button
               type="button"
               onClick={onSendToStudio}
-              className="px-2 py-1 rounded-md bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-300 border border-violet-500/30 text-[11px] font-medium flex items-center gap-1 transition-colors"
+              className="px-2 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-medium flex items-center gap-1 transition-colors"
             >
               <Sparkles className="w-3 h-3" />
               <span className="hidden sm:inline">AI Studio</span>
@@ -273,6 +273,63 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             smoothScrolling: true,
             renderLineHighlight: 'line',
             bracketPairColorization: { enabled: true },
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+interface CodeDiffViewerProps {
+  original: string;
+  modified: string;
+  language?: string;
+  originalLabel?: string;
+  modifiedLabel?: string;
+  height?: string;
+}
+
+export const CodeDiffViewer: React.FC<CodeDiffViewerProps> = ({
+  original,
+  modified,
+  language = 'python',
+  originalLabel = 'Baseline',
+  modifiedLabel = 'Modified',
+  height = '420px',
+}) => {
+  const { theme } = useTheme();
+  const [inlineMode, setInlineMode] = useState(false);
+
+  return (
+    <div className="rounded-xl border border-emerald-500/25 bg-white dark:bg-[#050d09] overflow-hidden">
+      <div className="px-3.5 py-2 border-b border-emerald-500/15 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-[#07130d] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <div className="flex items-center gap-2">
+          <span className="text-rose-500 dark:text-rose-400">{originalLabel}</span>
+          <span className="text-slate-400">→</span>
+          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{modifiedLabel}</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setInlineMode((v) => !v)}
+          className="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px]"
+        >
+          {inlineMode ? 'Side-by-Side Diff' : 'Unified Inline Diff'}
+        </button>
+      </div>
+      <div style={{ height }}>
+        <DiffEditor
+          original={original}
+          modified={modified}
+          language={language === 'py' ? 'python' : language}
+          theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+          options={{
+            readOnly: true,
+            renderSideBySide: !inlineMode,
+            fontFamily: '"JetBrains Mono", monospace',
+            fontSize: 13,
+            minimap: { enabled: false },
+            scrollBeyondLastLine: false,
+            automaticLayout: true,
           }}
         />
       </div>

@@ -150,22 +150,22 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-800 hover:border-cyan-500/40 text-xs text-slate-500 dark:text-slate-400 w-44 sm:w-64 md:w-72 justify-between transition-colors"
+            className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-emerald-50/70 dark:bg-[#07130d] border border-emerald-500/20 dark:border-emerald-900/70 hover:border-emerald-500/50 text-xs text-slate-600 dark:text-slate-300 w-44 sm:w-64 md:w-72 justify-between transition-colors"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+              <Search className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
               <span className="truncate">Search tools, studio, labs...</span>
             </span>
-            <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 font-mono text-[10px]">
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono text-[10px]">
               Ctrl K
             </kbd>
           </button>
 
           {/* AI Engine Readiness Badge */}
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-300/60 dark:border-slate-800 text-[11px] font-mono">
-            <Bot className={`w-3.5 h-3.5 ${aiStatus?.live_llm_ready ? 'text-violet-400' : 'text-cyan-500'}`} />
-            <span className="text-slate-600 dark:text-slate-300">
-              {aiStatus?.live_llm_ready ? `LLM: ${aiStatus.provider}` : 'AST Engine + Deterministic'}
+          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono">
+            <Bot className={`w-3.5 h-3.5 ${aiStatus?.live_llm_ready ? 'text-emerald-400' : 'text-emerald-600 dark:text-emerald-400'}`} />
+            <span className="text-emerald-800 dark:text-emerald-200">
+              {aiStatus?.live_llm_ready ? `LLM: ${aiStatus.provider}` : 'AST + Multi-Lang Engine'}
             </span>
           </div>
         </div>
@@ -330,7 +330,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-500 hover:from-emerald-600 hover:to-emerald-400 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-emerald-600/20"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Sign In</span>

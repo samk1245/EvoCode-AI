@@ -20,7 +20,7 @@ export const TiltCard3D: React.FC<TiltCard3DProps> = ({
   className = '',
   onClick,
   active = false,
-  glowColor = 'rgba(6, 182, 212, 0.16)',
+  glowColor = 'rgba(52, 211, 153, 0.18)',
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { reducedMotion } = useTheme();
@@ -60,8 +60,8 @@ export const TiltCard3D: React.FC<TiltCard3DProps> = ({
       style={{ transformStyle: 'preserve-3d', perspective: 1000 }}
       className={`relative rounded-2xl glass-panel transition-shadow duration-300 ${
         active
-          ? 'ring-1 ring-cyan-400/60 shadow-card-3d'
-          : 'hover:shadow-card-3d hover:border-cyan-500/35'
+          ? 'ring-1 ring-emerald-400/60 shadow-card-3d'
+          : 'hover:shadow-card-3d hover:border-emerald-500/40'
       } ${onClick ? 'cursor-pointer' : ''} ${className}`}
     >
       {/* Dynamic pointer specular highlight */}
@@ -145,14 +145,14 @@ export function ExpandableCardDeck<T extends DeckItem>({
         initial={reducedMotion ? undefined : { opacity: 0.85, rotateY: -3, scale: 0.98 }}
         animate={reducedMotion ? undefined : { opacity: 1, rotateY: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-        className="lg:col-span-8 xl:col-span-9 rounded-2xl glass-panel ring-1 ring-cyan-500/40 shadow-card-3d overflow-hidden"
+        className="lg:col-span-8 xl:col-span-9 rounded-2xl glass-panel ring-1 ring-emerald-500/40 shadow-card-3d overflow-hidden"
       >
         <div className="flex items-center justify-end px-4 pt-3">
           <button
             type="button"
             onClick={() => onSelect(null)}
             aria-label="Close expanded card"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono text-slate-400 hover:text-cyan-300 hover:bg-slate-800/60 transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono text-slate-500 dark:text-emerald-300/70 hover:text-emerald-600 dark:hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors"
           >
             <span>Collapse</span>
             <X className="w-3.5 h-3.5" />
@@ -192,8 +192,8 @@ export function ExpandableCardDeck<T extends DeckItem>({
                   onClick={() => onSelect(item.id)}
                   className={`w-full text-left p-3.5 rounded-xl border transition-all ${
                     isActive
-                      ? 'bg-cyan-500/10 border-cyan-500/50 shadow-sm'
-                      : 'glass-panel hover:border-cyan-500/30'
+                      ? 'bg-emerald-500/12 border-emerald-500/50 shadow-sm'
+                      : 'glass-panel hover:border-emerald-500/35'
                   }`}
                 >
                   {renderCard(item, isActive, true)}

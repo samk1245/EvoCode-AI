@@ -161,7 +161,7 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
     // 1. Scene
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    scene.fog = new THREE.FogExp2(0x020617, 0.02);
+    scene.fog = new THREE.FogExp2(0x03110b, 0.02);
 
     // 2. Camera
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -181,20 +181,20 @@ export const ThreeWorkflow3D: React.FC<ThreeWorkflow3DProps> = ({
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
     scene.add(ambientLight);
 
-    const dirLight1 = new THREE.DirectionalLight(0x06b6d4, 2.5);
+    const dirLight1 = new THREE.DirectionalLight(0x34d399, 2.5);
     dirLight1.position.set(20, 30, 20);
     scene.add(dirLight1);
 
-    const dirLight2 = new THREE.DirectionalLight(0xa855f7, 2.0);
+    const dirLight2 = new THREE.DirectionalLight(0x059669, 2.0);
     dirLight2.position.set(-20, -10, -20);
     scene.add(dirLight2);
 
-    const pointLight = new THREE.PointLight(0x38bdf8, 3, 50);
+    const pointLight = new THREE.PointLight(0x6ee7b7, 3, 50);
     pointLight.position.set(0, 0, 5);
     scene.add(pointLight);
 
-    // 5. Grid helper (Cyberpunk holographic floor)
-    const gridHelper = new THREE.GridHelper(60, 40, 0x06b6d4, 0x1e293b);
+    // 5. Grid helper (Holographic emerald floor)
+    const gridHelper = new THREE.GridHelper(60, 40, 0x10b981, 0x0d281e);
     gridHelper.position.y = -8;
     scene.add(gridHelper);
 

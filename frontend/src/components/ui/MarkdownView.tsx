@@ -15,7 +15,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({ content }) => {
         return (
           <code
             key={idx}
-            className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-cyan-700 dark:text-cyan-300 font-mono text-[11px]"
+            className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-mono text-[11px]"
           >
             {part.slice(1, -1)}
           </code>
@@ -66,7 +66,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({ content }) => {
               }
               if (trimmed.startsWith('### ')) {
                 return (
-                  <h3 key={li} className="text-sm font-bold text-slate-900 dark:text-cyan-300 pt-2">
+                  <h3 key={li} className="text-sm font-bold text-emerald-800 dark:text-emerald-300 pt-2">
                     {renderInline(trimmed.slice(4))}
                   </h3>
                 );
@@ -82,7 +82,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({ content }) => {
                 return (
                   <blockquote
                     key={li}
-                    className="border-l-2 border-cyan-500/70 pl-3 py-1 bg-cyan-500/5 rounded-r-lg text-slate-700 dark:text-cyan-200/90"
+                    className="border-l-2 border-emerald-500/70 pl-3 py-1 bg-emerald-500/8 rounded-r-lg text-slate-700 dark:text-emerald-200/90"
                   >
                     {renderInline(trimmed.slice(2))}
                   </blockquote>
@@ -91,7 +91,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({ content }) => {
               if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
                 return (
                   <div key={li} className="flex gap-2 pl-1">
-                    <span className="text-cyan-500 font-bold">•</span>
+                    <span className="text-emerald-500 font-bold">•</span>
                     <div>{renderInline(trimmed.slice(2))}</div>
                   </div>
                 );

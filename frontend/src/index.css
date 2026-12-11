@@ -4,53 +4,58 @@
 
 @layer base {
   :root {
-    --bg-canvas: #f4f7fb;
-    --bg-panel: rgba(255, 255, 255, 0.86);
+    --bg-canvas: #f3faf6;
+    --bg-panel: rgba(255, 255, 255, 0.88);
     --bg-panel-solid: #ffffff;
-    --bg-subtle: #eef2f8;
-    --border-panel: rgba(148, 163, 184, 0.35);
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
+    --bg-subtle: #e8f5ee;
+    --border-panel: rgba(16, 185, 129, 0.20);
+    --text-primary: #072219;
+    --text-secondary: #2d4c3e;
+    --text-muted: #527464;
+    --accent-light: #34d399;
+    --accent-deep: #047857;
   }
 
   html.dark {
-    --bg-canvas: #050814;
-    --bg-panel: rgba(13, 19, 36, 0.72);
-    --bg-panel-solid: #0a0f1f;
-    --bg-subtle: #111930;
-    --border-panel: rgba(148, 163, 184, 0.14);
-    --text-primary: #f1f5f9;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
+    --bg-canvas: #040b08;
+    --bg-panel: rgba(8, 21, 15, 0.78);
+    --bg-panel-solid: #07130e;
+    --bg-subtle: #0d2118;
+    --border-panel: rgba(52, 211, 153, 0.16);
+    --text-primary: #ecfdf5;
+    --text-secondary: #c7e5d6;
+    --text-muted: #82a896;
+    --accent-light: #6ee7b7;
+    --accent-deep: #059669;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: 'Inter', system-ui, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Space Grotesk', 'Inter', sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Sora', 'Space Grotesk', 'Inter', sans-serif;
+    letter-spacing: -0.025em;
   }
 }
 
-/* Subtle ambient depth mesh (non-intrusive, GPU-composited) */
+/* Deep-green and light-green botanical ambient mesh */
 .evocode-ambient-bg {
   background-image:
-    radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.10), transparent 36%),
-    radial-gradient(circle at 86% 18%, rgba(124, 58, 237, 0.11), transparent 38%),
-    radial-gradient(circle at 52% 88%, rgba(59, 130, 246, 0.08), transparent 42%);
+    radial-gradient(circle at 10% 12%, rgba(52, 211, 153, 0.12), transparent 38%),
+    radial-gradient(circle at 86% 16%, rgba(4, 120, 87, 0.18), transparent 40%),
+    radial-gradient(circle at 52% 90%, rgba(16, 185, 129, 0.09), transparent 44%);
 }
 
 html:not(.dark) .evocode-ambient-bg {
   background-image:
-    radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.08), transparent 38%),
-    radial-gradient(circle at 86% 18%, rgba(99, 102, 241, 0.08), transparent 40%),
-    radial-gradient(circle at 52% 88%, rgba(59, 130, 246, 0.06), transparent 42%);
+    radial-gradient(circle at 12% 14%, rgba(52, 211, 153, 0.12), transparent 40%),
+    radial-gradient(circle at 86% 18%, rgba(6, 95, 70, 0.08), transparent 42%),
+    radial-gradient(circle at 50% 88%, rgba(110, 231, 183, 0.12), transparent 45%);
 }
 
 .glass-panel {
@@ -63,6 +68,10 @@ html:not(.dark) .evocode-ambient-bg {
 .perspective-stage {
   perspective: 1200px;
   transform-style: preserve-3d;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Reduced motion compliance */
@@ -83,9 +92,9 @@ html:not(.dark) .evocode-ambient-bg {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(16, 185, 129, 0.25);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(6, 182, 212, 0.45);
+  background: rgba(52, 211, 153, 0.55);
 }
