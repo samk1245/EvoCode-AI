@@ -67,9 +67,11 @@ export interface BenchmarkScalingResult {
   };
 }
 
+export type ThemeId = 'midnight-graphite' | 'arctic-light' | 'forest-studio';
+
 export interface UserPreferences {
-  theme: 'dark' | 'light';
-  editorTheme: 'evocode-midnight' | 'vs-dark' | 'vs';
+  theme: ThemeId | 'dark' | 'light';
+  editorTheme: string;
   fontSize: number;
   explanationMode: 'beginner' | 'expert';
   defaultLanguage: string;

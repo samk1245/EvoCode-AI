@@ -71,37 +71,87 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<typeof monaco | null>(null);
 
-  const handleMount: OnMount = (editor, monacoInstance) => {
-    editorRef.current = editor;
-    monacoRef.current = monacoInstance;
+  const getMonacoThemeName = (t: string) => {
+    if (t === 'arctic-light') return 'evocode-arctic-light';
+    if (t === 'forest-studio') return 'evocode-forest-studio';
+    return 'evocode-midnight-graphite';
+  };
 
-    monacoInstance.editor.defineTheme('evocode-midnight', {
+  const defineEvoCodeThemes = (monacoInstance: typeof monaco) => {
+    monacoInstance.editor.defineTheme('evocode-midnight-graphite', {
       base: 'vs-dark',
       inherit: true,
       rules: [
         { token: 'comment', foreground: '64748b', fontStyle: 'italic' },
+        { token: 'keyword', foreground: '38bdf8', fontStyle: 'bold' },
+        { token: 'string', foreground: '7dd3fc' },
+        { token: 'number', foreground: 'fbbf24' },
+        { token: 'type', foreground: '22d3ee' },
+      ],
+      colors: {
+        'editor.background': '#0d131a',
+        'editor.foreground': '#f1f5f9',
+        'editorLineNumber.foreground': '#475569',
+        'editorLineNumber.activeForeground': '#38bdf8',
+        'editor.lineHighlightBackground': '#141e29',
+        'editor.selectionBackground': '#0284c744',
+        'editorCursor.foreground': '#38bdf8',
+      },
+    });
+
+    monacoInstance.editor.defineTheme('evocode-forest-studio', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '6b8b7b', fontStyle: 'italic' },
         { token: 'keyword', foreground: '34d399', fontStyle: 'bold' },
         { token: 'string', foreground: '6ee7b7' },
         { token: 'number', foreground: 'fbbf24' },
         { token: 'type', foreground: '2dd4bf' },
       ],
       colors: {
-        'editor.background': '#050d09',
-        'editor.foreground': '#ecfdf5',
+        'editor.background': '#06100b',
+        'editor.foreground': '#f2f5f3',
         'editorLineNumber.foreground': '#4b6b5c',
         'editorLineNumber.activeForeground': '#34d399',
-        'editor.lineHighlightBackground': '#0b1a13',
+        'editor.lineHighlightBackground': '#0d1f16',
         'editor.selectionBackground': '#05966944',
         'editorCursor.foreground': '#34d399',
       },
     });
 
-    monacoInstance.editor.setTheme(theme === 'dark' ? 'evocode-midnight' : 'vs');
+    monacoInstance.editor.defineTheme('evocode-arctic-light', {
+      base: 'vs',
+      inherit: true,
+      rules: [
+        { token: 'comment', foreground: '64748b', fontStyle: 'italic' },
+        { token: 'keyword', foreground: '2563eb', fontStyle: 'bold' },
+        { token: 'string', foreground: '0369a1' },
+        { token: 'number', foreground: 'b45309' },
+        { token: 'type', foreground: '0284c7' },
+      ],
+      colors: {
+        'editor.background': '#ffffff',
+        'editor.foreground': '#0f172a',
+        'editorLineNumber.foreground': '#94a3b8',
+        'editorLineNumber.activeForeground': '#2563eb',
+        'editor.lineHighlightBackground': '#f1f5f9',
+        'editor.selectionBackground': '#2563eb22',
+        'editorCursor.foreground': '#2563eb',
+      },
+    });
+  };
+
+  const handleMount: OnMount = (editor, monacoInstance) => {
+    editorRef.current = editor;
+    monacoRef.current = monacoInstance;
+    defineEvoCodeThemes(monacoInstance);
+    monacoInstance.editor.setTheme(getMonacoThemeName(theme));
   };
 
   useEffect(() => {
     if (monacoRef.current) {
-      monacoRef.current.editor.setTheme(theme === 'dark' ? 'evocode-midnight' : 'vs');
+      monacoRef.current.editor.setTheme(getMonacoThemeName(theme));
     }
   }, [theme]);
 
@@ -169,10 +219,10 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         fullscreen
           ? 'fixed inset-4 z-50 shadow-2xl'
           : 'relative w-full'
-      } rounded-xl border border-emerald-500/20 dark:border-emerald-500/25 bg-white dark:bg-[#050d09] overflow-hidden flex flex-col`}
+      } rounded-xl theme-surface overflow-hidden flex flex-col`}
     >
       {/* Toolbar */}
-      <div className="px-3.5 py-2 border-b border-emerald-500/15 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-[#07130d] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-3.5 py-2 border-b border-slate-200/70 dark:border-slate-800/70 theme-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 font-mono">
           <span className="flex gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500/75" />
@@ -257,7 +307,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         <Editor
           value={value}
           language={monacoLang}
-          theme={theme === 'dark' ? 'evocode-midnight' : 'vs'}
+          theme={getMonacoThemeName(theme)}
           onMount={handleMount}
           onChange={(v) => onChange && onChange(v ?? '')}
           options={{
@@ -297,12 +347,12 @@ export const CodeDiffViewer: React.FC<CodeDiffViewerProps> = ({
   modifiedLabel = 'Modified',
   height = '420px',
 }) => {
-  const { theme } = useTheme();
+  const { isDark } = useTheme();
   const [inlineMode, setInlineMode] = useState(false);
 
   return (
-    <div className="rounded-xl border border-emerald-500/25 bg-white dark:bg-[#050d09] overflow-hidden">
-      <div className="px-3.5 py-2 border-b border-emerald-500/15 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-[#07130d] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+    <div className="rounded-xl theme-surface overflow-hidden">
+      <div className="px-3.5 py-2 border-b border-slate-200/70 dark:border-slate-800/70 theme-subtle flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
         <div className="flex items-center gap-2">
           <span className="text-rose-500 dark:text-rose-400">{originalLabel}</span>
           <span className="text-slate-400">→</span>
@@ -311,7 +361,7 @@ export const CodeDiffViewer: React.FC<CodeDiffViewerProps> = ({
         <button
           type="button"
           onClick={() => setInlineMode((v) => !v)}
-          className="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px]"
+          className="px-2 py-1 rounded-md theme-accent-pill text-[11px]"
         >
           {inlineMode ? 'Side-by-Side Diff' : 'Unified Inline Diff'}
         </button>
@@ -321,7 +371,7 @@ export const CodeDiffViewer: React.FC<CodeDiffViewerProps> = ({
           original={original}
           modified={modified}
           language={language === 'py' ? 'python' : language}
-          theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+          theme={isDark ? 'vs-dark' : 'vs'}
           options={{
             readOnly: true,
             renderSideBySide: !inlineMode,

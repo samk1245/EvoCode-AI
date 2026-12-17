@@ -65,6 +65,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(data.user);
       setUnreadNotifications(data.unread_notifications);
       setPendingInvites(data.pending_invites);
+      applyPrefs(data.user);
     } catch {
       setStoredToken(null);
       setUser(null);

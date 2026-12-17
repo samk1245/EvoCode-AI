@@ -16,8 +16,8 @@ def _utcnow() -> datetime:
 
 
 DEFAULT_PREFERENCES = {
-    "theme": "dark",
-    "editorTheme": "evocode-midnight",
+    "theme": "midnight-graphite",
+    "editorTheme": "evocode-midnight-graphite",
     "fontSize": 13,
     "explanationMode": "expert",
     "defaultLanguage": "python",

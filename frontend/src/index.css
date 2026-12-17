@@ -3,30 +3,68 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --bg-canvas: #f3faf6;
-    --bg-panel: rgba(255, 255, 255, 0.88);
-    --bg-panel-solid: #ffffff;
-    --bg-subtle: #e8f5ee;
-    --border-panel: rgba(16, 185, 129, 0.20);
-    --text-primary: #072219;
-    --text-secondary: #2d4c3e;
-    --text-muted: #527464;
-    --accent-light: #34d399;
-    --accent-deep: #047857;
+  /* Theme 1 (Default): Midnight Graphite — Deep charcoal, muted blue & subtle cyan */
+  :root,
+  html[data-theme='midnight-graphite'] {
+    --bg-canvas: #0b0f14;
+    --bg-panel: rgba(17, 24, 34, 0.86);
+    --bg-panel-solid: #111822;
+    --bg-subtle: #172130;
+    --border-panel: rgba(56, 189, 248, 0.16);
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #7c8ea3;
+    --accent-primary: #38bdf8;
+    --accent-secondary: #0284c7;
+    --accent-soft: rgba(56, 189, 248, 0.12);
+    --accent-border: rgba(56, 189, 248, 0.30);
+    --accent-contrast: #071018;
+    --scrollbar-thumb: rgba(56, 189, 248, 0.25);
+    --scrollbar-thumb-hover: rgba(56, 189, 248, 0.50);
+    --shadow-card: 0 12px 32px -12px rgba(2, 6, 23, 0.65);
   }
 
-  html.dark {
-    --bg-canvas: #040b08;
-    --bg-panel: rgba(8, 21, 15, 0.78);
-    --bg-panel-solid: #07130e;
-    --bg-subtle: #0d2118;
-    --border-panel: rgba(52, 211, 153, 0.16);
-    --text-primary: #ecfdf5;
-    --text-secondary: #c7e5d6;
-    --text-muted: #82a896;
-    --accent-light: #6ee7b7;
-    --accent-deep: #059669;
+  /* Theme 2: Arctic Light — Off-white, slate grey & refined blue accents */
+  html[data-theme='arctic-light'] {
+    --bg-canvas: #f6f8fb;
+    --bg-panel: rgba(255, 255, 255, 0.92);
+    --bg-panel-solid: #ffffff;
+    --bg-subtle: #ebf0f7;
+    --border-panel: rgba(37, 99, 235, 0.15);
+    --border-subtle: rgba(15, 23, 42, 0.10);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --accent-primary: #2563eb;
+    --accent-secondary: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --accent-border: rgba(37, 99, 235, 0.26);
+    --accent-contrast: #ffffff;
+    --scrollbar-thumb: rgba(100, 116, 139, 0.28);
+    --scrollbar-thumb-hover: rgba(37, 99, 235, 0.45);
+    --shadow-card: 0 10px 28px -12px rgba(15, 23, 42, 0.10);
+  }
+
+  /* Theme 3: Forest Studio — Deep forest green, soft mint & warm neutral highlights */
+  html[data-theme='forest-studio'] {
+    --bg-canvas: #060e0a;
+    --bg-panel: rgba(10, 24, 17, 0.86);
+    --bg-panel-solid: #0a1811;
+    --bg-subtle: #11281d;
+    --border-panel: rgba(52, 211, 153, 0.18);
+    --border-subtle: rgba(214, 211, 209, 0.12);
+    --text-primary: #f2f5f3;
+    --text-secondary: #d4dcd7;
+    --text-muted: #86a495;
+    --accent-primary: #34d399;
+    --accent-secondary: #059669;
+    --accent-soft: rgba(52, 211, 153, 0.12);
+    --accent-border: rgba(52, 211, 153, 0.30);
+    --accent-contrast: #04120b;
+    --scrollbar-thumb: rgba(52, 211, 153, 0.25);
+    --scrollbar-thumb-hover: rgba(52, 211, 153, 0.50);
+    --shadow-card: 0 12px 32px -12px rgba(2, 12, 7, 0.70);
   }
 
   body {
@@ -35,6 +73,7 @@
     font-family: 'Inter', system-ui, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   h1, h2, h3, h4 {
@@ -43,26 +82,44 @@
   }
 }
 
-/* Deep-green and light-green botanical ambient mesh */
+/* Subtle, intentional ambient background per theme */
 .evocode-ambient-bg {
+  background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(circle at 10% 12%, rgba(52, 211, 153, 0.12), transparent 38%),
-    radial-gradient(circle at 86% 16%, rgba(4, 120, 87, 0.18), transparent 40%),
-    radial-gradient(circle at 52% 90%, rgba(16, 185, 129, 0.09), transparent 44%);
-}
-
-html:not(.dark) .evocode-ambient-bg {
-  background-image:
-    radial-gradient(circle at 12% 14%, rgba(52, 211, 153, 0.12), transparent 40%),
-    radial-gradient(circle at 86% 18%, rgba(6, 95, 70, 0.08), transparent 42%),
-    radial-gradient(circle at 50% 88%, rgba(110, 231, 183, 0.12), transparent 45%);
+    radial-gradient(circle at 12% 10%, var(--accent-soft), transparent 42%),
+    radial-gradient(circle at 88% 85%, var(--accent-soft), transparent 46%);
 }
 
 .glass-panel {
   background: var(--bg-panel);
   border: 1px solid var(--border-panel);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.theme-surface {
+  background-color: var(--bg-panel-solid);
+  border: 1px solid var(--border-panel);
+}
+
+.theme-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.theme-accent-btn {
+  background-color: var(--accent-primary);
+  color: var(--accent-contrast);
+}
+.theme-accent-btn:hover {
+  background-color: var(--accent-secondary);
+}
+
+.theme-accent-pill {
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-primary);
 }
 
 .perspective-stage {
@@ -92,9 +149,9 @@ html:not(.dark) .evocode-ambient-bg {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 185, 129, 0.25);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(52, 211, 153, 0.55);
+  background: var(--scrollbar-thumb-hover);
 }
