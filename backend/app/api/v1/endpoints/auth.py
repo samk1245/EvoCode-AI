@@ -1,6 +1,8 @@
 """Authentication, user profile, preferences, personal dashboard, and notifications."""
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
+import secrets
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import or_
@@ -21,13 +23,20 @@ from backend.app.models.platform import (
     CodeRevision,
     CodeSnippet,
     Notification,
+    PasswordResetToken,
     Project,
+    PromptTemplate,
     User,
     Workspace,
+    WorkspaceActivity,
     WorkspaceInvite,
     WorkspaceMember,
 )
 from backend.app.schemas.platform import (
+    AccountDeleteRequest,
+    PasswordChangeRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     TokenResponse,
     UserLoginRequest,
     UserProfileUpdate,
@@ -521,3 +530,148 @@ def mark_all_notifications_read(
     ).update({"is_read": True})
     db.commit()
     return {"status": "ok"}
+
+
+@router.post("/auth/password-reset/request")
+def request_password_reset(req: PasswordResetRequest, db: Session = Depends(get_db)):
+    """Generate a single-use password reset token for an active account."""
+    email_norm = req.email.strip().lower()
+    user = db.query(User).filter(User.email == email_norm).first()
+
+    response: dict = {
+        "status": "ok",
+        "message": "If an account exists for that email, a password reset token has been generated.",
+    }
+    if not user or not user.is_active:
+        return response
+
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id,
+        PasswordResetToken.used.is_(False),
+    ).update({"used": True})
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+            used=False,
+        )
+    )
+    log_audit(db, user.id, "password_reset_requested", "auth", user.id)
+    db.commit()
+
+    response["reset_token"] = raw_token
+    return response
+
+
+@router.post("/auth/password-reset/confirm")
+def confirm_password_reset(req: PasswordResetConfirm, db: Session = Depends(get_db)):
+    """Verify a password reset token and set a new password."""
+    email_norm = req.email.strip().lower()
+    user = db.query(User).filter(User.email == email_norm).first()
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+
+    token_hash = hashlib.sha256(req.reset_token.strip().encode("utf-8")).hexdigest()
+    token_row = (
+        db.query(PasswordResetToken)
+        .filter(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.token_hash == token_hash,
+            PasswordResetToken.used.is_(False),
+        )
+        .order_by(PasswordResetToken.created_at.desc())
+        .first()
+    )
+    if not token_row:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+
+    expires_at = token_row.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
+        token_row.used = True
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset token has expired.",
+        )
+
+    user.hashed_password = hash_password(req.new_password)
+    token_row.used = True
+    log_audit(db, user.id, "password_reset_completed", "auth", user.id)
+    db.commit()
+    return {"status": "ok", "message": "Password has been reset successfully."}
+
+
+@router.post("/auth/change-password")
+def change_password(
+    req: PasswordChangeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Update the authenticated user's password after verifying the current password."""
+    if not verify_password(req.current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+    if req.current_password == req.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from current password.",
+        )
+
+    current_user.hashed_password = hash_password(req.new_password)
+    log_audit(db, current_user.id, "password_changed", "auth", current_user.id)
+    db.commit()
+    return {"status": "ok", "message": "Password updated successfully."}
+
+
+@router.delete("/auth/me")
+def delete_my_account(
+    req: AccountDeleteRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete the authenticated user's account and owned resources."""
+    if not verify_password(req.password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect password.",
+        )
+
+    uid = current_user.id
+    username = current_user.username
+
+    db.query(PasswordResetToken).filter(PasswordResetToken.user_id == uid).delete()
+    db.query(CodeRevision).filter(CodeRevision.owner_id == uid).delete()
+    db.query(WorkspaceActivity).filter(WorkspaceActivity.actor_id == uid).delete()
+    db.query(WorkspaceInvite).filter(WorkspaceInvite.invited_by_id == uid).delete()
+    db.query(WorkspaceMember).filter(WorkspaceMember.user_id == uid).delete()
+
+    for ws in db.query(Workspace).filter(Workspace.owner_id == uid).all():
+        db.delete(ws)
+
+    db.query(PromptTemplate).filter(PromptTemplate.owner_id == uid).delete()
+    db.query(OptimizationRun).filter(
+        OptimizationRun.owner_id == uid, OptimizationRun.visibility != "public_demo"
+    ).delete()
+    db.query(OptimizationRun).filter(
+        OptimizationRun.owner_id == uid, OptimizationRun.visibility == "public_demo"
+    ).update({"owner_id": None})
+    db.query(AuditLog).filter(AuditLog.user_id == uid).update({"user_id": None})
+
+    db.delete(current_user)
+    log_audit(db, None, "account_deleted", "user", uid, details={"username": username})
+    db.commit()
+    return {"status": "ok", "message": "Account permanently deleted."}

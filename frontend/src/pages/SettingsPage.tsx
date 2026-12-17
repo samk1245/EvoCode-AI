@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Save, Settings as SettingsIcon, Sparkles, User as UserIcon } from 'lucide-react';
+import { KeyRound, Save, Settings as SettingsIcon, Sparkles, Trash2, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { THEMES, useTheme } from '../contexts/ThemeContext';
+import { changePassword, deleteMyAccount } from '../services/api';
 
 interface SettingsPageProps {
   onOpenAuth: () => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({ onOpenAuth }) => {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, logout } = useAuth();
   const { theme, setTheme, reducedMotion, setReducedMotionPref } = useTheme();
 
   const [fullName, setFullName] = useState(user?.full_name || '');
@@ -19,6 +20,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onOpenAuth }) => {
     user?.preferences?.explanationMode || 'expert'
   );
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
+  const [passwordErr, setPasswordErr] = useState<string | null>(null);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteErr, setDeleteErr] = useState<string | null>(null);
 
   if (!user) {
     return (
@@ -189,6 +196,118 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onOpenAuth }) => {
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Change Password */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setPasswordMsg(null);
+          setPasswordErr(null);
+          try {
+            const res = await changePassword({
+              current_password: currentPassword,
+              new_password: newPassword,
+            });
+            setPasswordMsg(res.message);
+            setCurrentPassword('');
+            setNewPassword('');
+          } catch (err: any) {
+            setPasswordErr(err.message || 'Failed to update password');
+          }
+        }}
+        className="rounded-2xl glass-panel p-6 space-y-4"
+      >
+        <div className="flex items-center gap-2">
+          <KeyRound className="w-4 h-4 text-cyan-400" />
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Security & Password</h2>
+        </div>
+        {passwordMsg && (
+          <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-xs">
+            {passwordMsg}
+          </div>
+        )}
+        {passwordErr && (
+          <div className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
+            {passwordErr}
+          </div>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">Current Password</label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-slate-600 dark:text-slate-300">New Password</label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs"
+            />
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs border border-slate-700"
+          >
+            Update Password
+          </button>
+        </div>
+      </form>
+
+      {/* Danger Zone: Delete Account */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setDeleteErr(null);
+          try {
+            await deleteMyAccount(deletePassword);
+            logout();
+          } catch (err: any) {
+            setDeleteErr(err.message || 'Failed to delete account');
+          }
+        }}
+        className="rounded-2xl glass-panel border border-rose-500/30 p-6 space-y-4"
+      >
+        <div className="flex items-center gap-2 text-rose-400">
+          <Trash2 className="w-4 h-4" />
+          <h2 className="text-sm font-bold">Danger Zone — Delete Account</h2>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Permanently delete your account, workspaces, projects, snippets, and AI conversations. This cannot be undone.
+        </p>
+        {deleteErr && (
+          <div className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
+            {deleteErr}
+          </div>
+        )}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+          <input
+            type="password"
+            required
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder="Confirm with your current password"
+            className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-rose-500/30 text-xs"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs"
+          >
+            Delete Account
           </button>
         </div>
       </form>

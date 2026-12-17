@@ -104,6 +104,34 @@ export const fetchMe = () =>
 export const updateMyProfile = (payload: Omit<Partial<User>, 'preferences'> & { preferences?: Partial<User['preferences']> }) =>
   apiFetch<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(payload) });
 
+export const requestPasswordReset = (email: string) =>
+  apiFetch<{ status: string; message: string; reset_token?: string }>('/auth/password-reset/request', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+
+export const confirmPasswordReset = (payload: {
+  email: string;
+  reset_token: string;
+  new_password: string;
+}) =>
+  apiFetch<{ status: string; message: string }>('/auth/password-reset/confirm', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const changePassword = (payload: { current_password: string; new_password: string }) =>
+  apiFetch<{ status: string; message: string }>('/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteMyAccount = (password: string) =>
+  apiFetch<{ status: string; message: string }>('/auth/me', {
+    method: 'DELETE',
+    body: JSON.stringify({ password }),
+  });
+
 export const fetchDashboardSummary = () => apiFetch<DashboardSummary>('/dashboard/summary');
 export const fetchProductivityAnalytics = () => apiFetch<ProductivityAnalytics>('/analytics/productivity');
 
